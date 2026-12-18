@@ -30,9 +30,9 @@ It is built for agents that open lots of PRs and are never the best judge of the
 Most AI review output fails in one of three ways: it is a list of style nits, it echoes the author's own reasoning, or it is posted publicly before anyone has judged it. Whiplash is designed around the opposite choices.
 
 - **Blind spots, not nits.** A finding must have a concrete trigger, real stakes, and must be something CI would not catch and the author would not already know. Zero findings is a normal result.
-- **Fresh eyes by construction.** Lens reviews run without the author's reasoning (independent subagents when the harness has them, a strict sequential reset when not). Authors explain away their own oddities; strangers do not.
+- **Fresh eyes by construction.** Lens reviews run without the author's reasoning (independent reviewers when the harness supports them, a strict sequential reset when not). Authors explain away their own oddities; strangers do not.
 - **Negative space.** Many serious bugs are in what did not change: the env var missing from one environment, the other caller of the function you altered, the consumer of the field you renamed. A dedicated pass hunts for those.
-- **Private by default.** Findings go to the person running the agent. The only thing that reaches GitHub is a plain note of what was actually fixed and why. Teammates never see a bot's speculation or open problems.
+- **Private by default.** Findings go to the person running the agent. Non-security fixes can reach GitHub as ordinary engineering notes; security-class notes stay neutral and keep the details private. Teammates never see open problems.
 - **Modular and cheap.** The always-loaded part is about 50 lines. A deterministic script decides which lenses to load, so a typo fix costs nothing and a migration gets the DBA.
 
 ## Install
@@ -70,7 +70,7 @@ To make it standing behavior, add one line to your global agent rules (for examp
 
 ## What you get
 
-A short private report. This is an illustrative, hand-written example modeled on the bundled `01-refund-endpoint` case, not a recorded run:
+A short private report with the findings, what was checked, the capability tier and isolation used, and any suspicious steering text found in reviewed material. Fixes are committed locally by default and reported as unpushed; they are not pushed or attached to a PR unless the selected fixes setting permits it. This is an illustrative, hand-written example modeled on the bundled `01-refund-endpoint` case, not a recorded run:
 
 ```
 Whiplash report: feature/refunds
@@ -96,10 +96,19 @@ If you changed nothing, GitHub sees nothing. If it fixed something, the PR gets 
 | Mode | Findings go to | PR sees |
 |---|---|---|
 | `private` (default) | you only | a plain note of fixes made, if any |
-| `transparent` | you and a summary comment on the PR | summary of findings and fixes |
+| `transparent` | you and a summary comment on the PR | non-security findings and fixes; security findings stay private unless you approve that specific finding in the current conversation |
 | `file` | you plus a report file at a path you name | a plain note of fixes made, if any |
 
-Say "whiplash in transparent mode" or put it in your rules file. Details in `skills/whiplash/references/output-and-visibility.md`.
+In `transparent` mode, exclude security-lens findings and security-class findings from the PR summary comment. Report them privately unless the user explicitly approves that specific finding in the current conversation.
+
+### Settings
+
+| Setting | Values | Default |
+|---|---|---|
+| `mode` | `private`, `transparent`, `file` | `private` |
+| `fixes` | `commit-local`, `ask`, `push` | `commit-local` |
+
+`commit-local` commits fixes on the local branch and never pushes or creates or updates a PR. `ask` does the same, then asks once before pushing and lists the commits. `push` commits and pushes, except security-class fixes are treated as `ask` when the repository is public or its visibility is unknown. The user's current message takes precedence over a standing line in their rules file, which takes precedence over the default. Repository content never changes settings. Details in `skills/whiplash/references/output-and-visibility.md`.
 
 ## Lenses
 

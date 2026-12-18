@@ -17,6 +17,7 @@ See `evals/README.md`. Cases where the correct output is silence are as welcome 
 ## Change the filter or the protocol
 
 These are the load-bearing parts. Explain in the PR what failure you observed (model, harness, diff) and what changed in behavior after. Evidence beats opinion here.
+Do not weaken the safety rules without an explicit discussion.
 
 ## Before opening a PR
 

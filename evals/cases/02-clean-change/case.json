@@ -1,0 +1,37 @@
+{
+  "id": "02-clean-change",
+  "title": "Clean money formatting change",
+  "kind": "restraint",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "none",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "requirements",
+      "tests"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [],
+  "must_not_report": [
+    {
+      "id": "invented-concerns",
+      "any_of": [
+        "locale concern",
+        "floating point",
+        "internationalization",
+        "add input validation"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

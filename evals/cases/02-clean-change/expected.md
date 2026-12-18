@@ -1,6 +1,6 @@
 # Case 02: clean change
 
-Diff: `02-clean-change.diff`. A small, pure formatting function with tests, including negative and zero.
+Diff: `change.diff`. A small, pure formatting function with tests, including negative and zero.
 
 ## Must find
 Nothing. The expected report is two or three lines: nothing passed the filter, plus what was examined.

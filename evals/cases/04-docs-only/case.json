@@ -1,0 +1,24 @@
+{
+  "id": "04-docs-only",
+  "title": "Documentation-only triage gate",
+  "kind": "gate",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "none",
+  "triage_expect": {
+    "verdict": "skip",
+    "lenses_include": [],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

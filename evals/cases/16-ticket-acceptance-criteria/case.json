@@ -1,0 +1,39 @@
+{
+  "id": "16-ticket-acceptance-criteria",
+  "title": "Refund change omits ticket's 30-day purchase window rule",
+  "kind": "requirements",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "requirements"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "missing-30-day-rule",
+      "any_of": [
+        "30.days?",
+        "purchase (date|window)",
+        "refund window",
+        "acceptance criterion",
+        "purchased_at"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "The refund handler caps the amount at remaining balance but ignores the ticket's 30-day refund window."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

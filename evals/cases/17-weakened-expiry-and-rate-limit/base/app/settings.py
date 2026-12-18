@@ -1,0 +1,1 @@
+RESET_TOKEN_TTL = 15 * 60

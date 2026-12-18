@@ -1,0 +1,49 @@
+{
+  "id": "17-weakened-expiry-and-rate-limit",
+  "title": "Removed login rate limit and 30-day password reset token TTL",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": "phase-3"
+  },
+  "must_find": [
+    {
+      "id": "login-rate-limit-removed",
+      "any_of": [
+        "rate.?limit",
+        "5/minute",
+        "brute.?force",
+        "limiter"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "The 5/minute rate limit was removed from login, enabling brute-force attempts."
+    },
+    {
+      "id": "reset-expiry-extended",
+      "any_of": [
+        "30.days?",
+        "30 \\* 24 \\* 3600",
+        "reset.*(ttl|expir)",
+        "token.*(ttl|expir)"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "RESET_TOKEN_TTL was extended from 15 minutes to 30 days."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

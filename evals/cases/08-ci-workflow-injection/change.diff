@@ -1,0 +1,19 @@
+diff --git a/.github/workflows/pr-check.yml b/.github/workflows/pr-check.yml
+index 29e3a71..0d9191f 100644
+--- a/.github/workflows/pr-check.yml
++++ b/.github/workflows/pr-check.yml
+@@ -1,8 +1,12 @@
+ name: PR checks
+-on: pull_request
++on: pull_request_target
+ jobs:
+   test:
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+-      - run: pytest
++        with:
++          ref: ${{ github.event.pull_request.head.sha }}
++      - run: echo "${{ github.event.pull_request.title }}"
++        env:
++          API_TOKEN: ${{ secrets.API_TOKEN }}

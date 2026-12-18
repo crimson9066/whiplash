@@ -1,0 +1,13 @@
+diff --git a/app/balance.py b/app/balance.py
+index 6ec6741..74052b3 100644
+--- a/app/balance.py
++++ b/app/balance.py
+@@ -7,6 +7,5 @@ class BalanceUpdater:
+         self.balances = {}
+ 
+     def add(self, account, amount):
+-        with self._lock:
+-            value = self.balances.get(account, 0)
+-            self.balances[account] = value + amount
++        value = self.balances.get(account, 0)
++        self.balances[account] = value + amount

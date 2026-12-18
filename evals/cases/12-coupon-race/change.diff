@@ -1,0 +1,14 @@
+diff --git a/app/redemptions.py b/app/redemptions.py
+index ac1d8cd..339e166 100644
+--- a/app/redemptions.py
++++ b/app/redemptions.py
+@@ -6,3 +6,9 @@ class Redemption:
+     @classmethod
+     def create(cls, user_id, coupon_id):
+         return (user_id, coupon_id)
++
++
++def redeem(user_id, coupon_id):
++    if not Redemption.exists(user_id, coupon_id):
++        return Redemption.create(user_id, coupon_id)
++    return None

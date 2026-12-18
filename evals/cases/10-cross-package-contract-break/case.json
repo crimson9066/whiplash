@@ -1,0 +1,36 @@
+{
+  "id": "10-cross-package-contract-break",
+  "title": "Cross-package API response field rename breaks web consumer",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "web-consumer-breaks",
+      "any_of": [
+        "userName",
+        "web.*consumer",
+        "packages/web",
+        "contract.*break"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "packages/web/profile.py still reads userName after packages/api renamed the field to username."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "11-missing-env-var-deploy",
+  "title": "Required WEBHOOK_SECRET missing from staging and prod deploy configs",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "release"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "missing-deployment-secret",
+      "any_of": [
+        "WEBHOOK_SECRET",
+        "staging.*prod",
+        "deploy.*values",
+        "boot failure|startup"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "WEBHOOK_SECRET is required at import time but missing from deploy/values-staging.yaml and deploy/values-prod.yaml, causing boot failures."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

@@ -1,0 +1,12 @@
+diff --git a/app/http_client.py b/app/http_client.py
+index a083925..a34164d 100644
+--- a/app/http_client.py
++++ b/app/http_client.py
+@@ -1,6 +1,5 @@
+ import requests
+-from app.retry import retry_with_backoff
+ 
+ 
+ def fetch(url):
+-    return retry_with_backoff(lambda: requests.get(url, timeout=5))
++    return requests.get(url)

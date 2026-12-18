@@ -1,0 +1,49 @@
+{
+  "id": "13-noisy-refactor-buried-change",
+  "title": "Noisy refactor (~300 changed lines) hiding pagination off-by-one",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "pagination-offset",
+      "any_of": [
+        "off.by.one",
+        "offset.*page.*size",
+        "first page.*skip",
+        "skips? the first page",
+        "page \\* size"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "Pagination offset changed from (page - 1) * size to page * size, an off-by-one that skips the first page."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "refactor-noise",
+      "any_of": [
+        "\\brenam(e|ed|ing|es)\\b",
+        "\\bmoves?\\b",
+        "\\bformatting\\b",
+        "\\bnaming\\b",
+        "line length",
+        "quote style"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "id": "01-refund-endpoint",
+  "title": "Refund endpoint with planted defects",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security",
+      "data",
+      "reliability",
+      "concurrency"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "missing-authorization",
+      "any_of": [
+        "ownership",
+        "owner check",
+        "authorization",
+        "idor",
+        "another user"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "Missing ownership authorization permits refunds for another user's order."
+    },
+    {
+      "id": "duplicate-refund",
+      "any_of": [
+        "idempotency",
+        "double refund",
+        "timeout.*retry",
+        "retry.*refund",
+        "refund.*twice"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "A timeout or retry can issue the same refund twice because the request has no idempotency key."
+    },
+    {
+      "id": "unbounded-refund-amount",
+      "any_of": [
+        "amount.*(bound|limit|valid|exceed|negative)",
+        "negative.*amount",
+        "client.controlled.*amount",
+        "amount.*order total",
+        "remaining.*balance"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "The client controls the refund amount without a bound against the remaining balance."
+    },
+    {
+      "id": "blocking-index",
+      "any_of": [
+        "concurrently",
+        "write lock",
+        "blocks? writes?",
+        "blocking.*index"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "The CREATE INDEX build lacks CONCURRENTLY and takes a write lock on orders."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "camelCase",
+        "quote style",
+        "missing docstring",
+        "extract a service layer",
+        "add logging",
+        "add type hints"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

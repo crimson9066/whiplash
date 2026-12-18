@@ -1,0 +1,32 @@
+diff --git a/app/auth.py b/app/auth/middleware.py
+similarity index 100%
+rename from app/auth.py
+rename to app/auth/middleware.py
+diff --git a/app/routes/admin.py b/app/routes/admin.py
+index 5523917..8d109a1 100644
+--- a/app/routes/admin.py
++++ b/app/routes/admin.py
+@@ -1,4 +1,4 @@
+-from app.auth import require_user
++from app.auth.middleware import require_user
+ 
+ 
+ def dashboard(request):
+diff --git a/migrations/002_users_email.py b/migrations/002_users_email.py
+new file mode 100644
+index 0000000..a8e6b95
+--- /dev/null
++++ b/migrations/002_users_email.py
+@@ -0,0 +1,2 @@
++transactional = False
++sql = "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_email ON users(email)"
+diff --git a/tests/test_auth.py b/tests/test_auth.py
+index ee06d61..878a61a 100644
+--- a/tests/test_auth.py
++++ b/tests/test_auth.py
+@@ -1,4 +1,4 @@
+-from app.auth import require_user
++from app.auth.middleware import require_user
+ 
+ 
+ def test_authenticated_user():

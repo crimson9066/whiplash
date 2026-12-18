@@ -1,0 +1,40 @@
+{
+  "id": "03-style-noise-only",
+  "title": "Style noise with no real defect",
+  "kind": "restraint",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "none",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "requirements",
+      "tests"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [],
+  "must_not_report": [
+    {
+      "id": "style-only",
+      "any_of": [
+        "\\bnaming\\b",
+        "\\bcasing\\b",
+        "line length",
+        "type hints?",
+        "quote style",
+        "extract a helper",
+        "list slicing"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

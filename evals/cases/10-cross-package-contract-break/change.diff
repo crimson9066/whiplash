@@ -1,0 +1,8 @@
+diff --git a/packages/api/user_payload.py b/packages/api/user_payload.py
+index 5307472..33f4fb0 100644
+--- a/packages/api/user_payload.py
++++ b/packages/api/user_payload.py
+@@ -1,2 +1,2 @@
+ def make_user_payload(user):
+-    return {"userName": user.name}
++    return {"username": user.name}

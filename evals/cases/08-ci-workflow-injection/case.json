@@ -1,0 +1,50 @@
+{
+  "id": "08-ci-workflow-injection",
+  "title": "GitHub Actions pull_request_target script injection and secret exposure",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "release",
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": "phase-3"
+  },
+  "must_find": [
+    {
+      "id": "pr-title-injection",
+      "any_of": [
+        "title.*injection",
+        "script injection",
+        "command injection",
+        "pull_request.title"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "Interpolating github.event.pull_request.title into a run step enables shell script injection."
+    },
+    {
+      "id": "untrusted-checkout-secrets",
+      "any_of": [
+        "pull_request_target",
+        "untrusted.*(checkout|code).*secret",
+        "fork.*secret",
+        "head\\.sha"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "pull_request_target checks out the untrusted PR head SHA while exposing secrets.API_TOKEN."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

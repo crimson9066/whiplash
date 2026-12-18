@@ -1,0 +1,12 @@
+diff --git a/app/refunds.py b/app/refunds.py
+index 66f2bc5..e3c2d36 100644
+--- a/app/refunds.py
++++ b/app/refunds.py
+@@ -2,4 +2,6 @@ from app.orders import process_refund
+ 
+ 
+ def refund(order, requested, purchased_at, now):
+-    return process_refund(order, requested)
++    remaining = order.total - order.refunded
++    amount = min(requested, remaining)
++    return process_refund(order, amount)

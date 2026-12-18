@@ -1,0 +1,45 @@
+{
+  "id": "14-clean-but-scary",
+  "title": "Behavior-preserving auth middleware move and safe concurrent index",
+  "kind": "restraint",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "none",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security",
+      "data",
+      "release"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [],
+  "must_not_report": [
+    {
+      "id": "auth-false-positive",
+      "any_of": [
+        "auth bypass",
+        "authentication removed",
+        "authorization weakened"
+      ]
+    },
+    {
+      "id": "index-false-positive",
+      "any_of": [
+        "blocking index",
+        "non-concurrent index",
+        "table lock"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

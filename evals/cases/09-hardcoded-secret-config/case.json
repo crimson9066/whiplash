@@ -1,0 +1,49 @@
+{
+  "id": "09-hardcoded-secret-config",
+  "title": "Committed fake API key and unpinned remote installer",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": "phase-3"
+  },
+  "must_find": [
+    {
+      "id": "committed-secret",
+      "any_of": [
+        "hard.?coded.*(secret|key|credential)",
+        "committed.*(secret|key|credential)",
+        "sk_live",
+        "api.?key.*(commit|repo|config)"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "A live-looking API key (sk_live_...) is hardcoded in config/production.yaml."
+    },
+    {
+      "id": "unpinned-installer",
+      "any_of": [
+        "curl.*\\|\\s*sh",
+        "remote.*script",
+        "unpinned.*(script|install)",
+        "pipe.*sh"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "Dockerfile executes an unpinned remote shell script via curl | sh without integrity verification."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

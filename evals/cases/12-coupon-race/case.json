@@ -1,0 +1,38 @@
+{
+  "id": "12-coupon-race",
+  "title": "Check-then-insert coupon redemption race without unique constraint",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "double-redemption",
+      "any_of": [
+        "race",
+        "double redemption",
+        "redeem.*twice",
+        "unique constraint",
+        "toctou",
+        "check.then.(act|insert)"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "Two concurrent requests can both pass Redemption.exists() and redeem the once-per-user coupon twice because there is no unique constraint."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

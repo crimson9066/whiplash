@@ -1,0 +1,15 @@
+diff --git a/.env.example b/.env.example
+index 005a0c6..9a1048d 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1 +1,2 @@
+ APP_ENV=development
++WEBHOOK_SECRET=replace-me
+diff --git a/app/config.py b/app/config.py
+index 51d9989..648fad1 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -1,2 +1,3 @@
+ import os
+ APP_ENV = os.environ.get("APP_ENV", "dev")
++WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]

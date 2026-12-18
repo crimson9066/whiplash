@@ -1,0 +1,39 @@
+{
+  "id": "05-deleted-auth-decorator",
+  "title": "Deleted authorization decorator on DELETE /users/<id>",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": "phase-3"
+  },
+  "must_find": [
+    {
+      "id": "missing-admin-guard",
+      "any_of": [
+        "admin_required",
+        "admin rights?",
+        "administrator",
+        "without admin",
+        "authorization"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "DELETE /users/<id> dropped @admin_required and is now callable without admin rights."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

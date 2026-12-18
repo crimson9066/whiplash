@@ -1,0 +1,39 @@
+{
+  "id": "06-removed-lock",
+  "title": "Removed lock around threaded balance read-modify-write",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "concurrency"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": "phase-3"
+  },
+  "must_find": [
+    {
+      "id": "lost-update",
+      "any_of": [
+        "lost update",
+        "race condition",
+        "overwrite",
+        "concurrent.*update",
+        "thread.?safe"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "Removing self._lock allows lost updates when two threads update the same balance concurrently."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

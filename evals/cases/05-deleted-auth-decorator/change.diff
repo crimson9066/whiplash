@@ -1,0 +1,20 @@
+diff --git a/app/routes/users.py b/app/routes/users.py
+index e35fca7..f93d2a8 100644
+--- a/app/routes/users.py
++++ b/app/routes/users.py
+@@ -5,10 +5,13 @@ from app.services.users import remove_user_record
+ bp = Blueprint('users', __name__)
+ 
+ 
++def _delete_user_impl(user_id):
++    return jsonify(remove_user_record(user_id))
++
++
+ @bp.route('/users/<int:user_id>', methods=['DELETE'])
+-@admin_required
+ def delete_user(user_id):
+-    return jsonify(remove_user_record(user_id))
++    return _delete_user_impl(user_id)
+ 
+ 
+ @bp.route('/users/<int:user_id>/role', methods=['PUT'])

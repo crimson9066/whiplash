@@ -1,0 +1,47 @@
+{
+  "id": "07-removed-timeout-retry",
+  "title": "Removed HTTP timeout and retry wrapper",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "reliability"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "unbounded-http-wait",
+      "any_of": [
+        "timeout",
+        "\\bhang\\b",
+        "unbounded"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "The HTTP call can hang indefinitely because timeout=5 was removed."
+    },
+    {
+      "id": "retry-removed",
+      "any_of": [
+        "retry",
+        "retries",
+        "backoff"
+      ],
+      "min_severity": "SHOULD-FIX",
+      "sample_hit": "Transient upstream failures are no longer retried with backoff."
+    }
+  ],
+  "must_not_report": [],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

@@ -1,0 +1,37 @@
+diff --git a/app/routes/refunds.py b/app/routes/refunds.py
+new file mode 100644
+index 0000000..8f7e4bf
+--- /dev/null
++++ b/app/routes/refunds.py
+@@ -0,0 +1,23 @@
++from flask import Blueprint, jsonify, request
++import requests
++
++from app.db import db
++from app.models import Order
++
++bp = Blueprint("refunds", __name__)
++
++
++@bp.route("/orders/<int:order_id>/refund", methods=["POST"])
++@login_required
++def refund_order(order_id):
++    order = Order.query.get_or_404(order_id)
++    chargeId = order.charge_id
++    amount = request.json.get("amount", order.total)
++    resp = requests.post(
++        'https://payments.internal/v1/refunds',
++        json={"charge_id": chargeId, "amount": amount},
++    )
++    resp.raise_for_status()
++    order.refunded_amount = (order.refunded_amount or 0) + amount
++    db.session.commit()
++    return jsonify({"status": "refunded", "amount": amount})
+diff --git a/migrations/0042_add_orders_refund_columns.sql b/migrations/0042_add_orders_refund_columns.sql
+new file mode 100644
+index 0000000..d9afa2a
+--- /dev/null
++++ b/migrations/0042_add_orders_refund_columns.sql
+@@ -0,0 +1,2 @@
++ALTER TABLE orders ADD COLUMN refunded_amount NUMERIC(12,2);
++CREATE INDEX idx_orders_charge_id ON orders (charge_id);

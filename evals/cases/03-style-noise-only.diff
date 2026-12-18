@@ -1,0 +1,19 @@
+diff --git a/app/reports/summary.py b/app/reports/summary.py
+index 336f956..c11b388 100644
+--- a/app/reports/summary.py
++++ b/app/reports/summary.py
+@@ -1,5 +1,13 @@
+ def build_summary(rows):
+     out = []
+     for r in rows:
+-        out.append({"name": r["name"], "total": r["total"]})
++        out.append({"name": r["name"], "total": r["total"], 'avgPerDay': r["total"] / max(r.get("days", 1), 1)})
+     return out
++
++def buildTopList(rows, N=5):
++    sortedRows = sorted(rows, key=lambda x: x["total"], reverse=True)
++    topList = []
++    for idx in range(min(N, len(sortedRows))):
++        item = sortedRows[idx]
++        topList.append((item["name"], item["total"]))
++    return topList

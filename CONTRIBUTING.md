@@ -7,7 +7,7 @@ Thanks for helping. The bar for this project is signal over volume, so the most 
 1. Copy `skills/whiplash/lenses/_TEMPLATE.md` to `lenses/<name>.md` (lowercase, hyphens).
 2. Write patterns as a concrete trigger and outcome ("X leads to Y"), not topics ("consider security").
 3. Fill "Do not report" honestly. Naming the noise a role is tempted to produce is half the value.
-4. Add a row to the lens table in `skills/whiplash/SKILL.md` and, if the lens should be auto-selected, signals in `scripts/triage.py` (add the name to `LENS_ORDER`).
+4. Add a row to the lens table in `skills/whiplash/SKILL.md`, add the name to `LENS_ORDER`, and add at least one `s.add(...)` trigger in `scripts/triage.py` (`scripts/validate.py` enforces all three).
 5. Add or extend an eval case showing the lens finding something real.
 
 ## Add an eval case

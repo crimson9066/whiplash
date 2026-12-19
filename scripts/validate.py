@@ -33,6 +33,26 @@ REQUIRED_RULES = [
      "the report template is missing its Tier and Isolation header"),
     ("skills/whiplash/references/output-and-visibility.md", r"^Suspicious content$",
      "the report template is missing its Suspicious content section"),
+    ("skills/whiplash/SKILL.md", r"`references/anti-slop\.md`",
+     "SKILL.md is missing a reference to references/anti-slop.md"),
+    ("skills/whiplash/references/signal-filter.md", r"`references/anti-slop\.md`",
+     "signal-filter.md is missing a reference to references/anti-slop.md"),
+    ("skills/whiplash/references/anti-slop.md", r'"consider".*"might want to".*"it\'s worth noting".*"ensure that".*"for better readability"',
+     "anti-slop.md is missing the banned-phrase kill rule"),
+    ("skills/whiplash/references/signal-filter.md", r'"consider".*"might want to".*"it\'s worth noting".*"ensure that".*"for better readability"',
+     "signal-filter.md is missing the banned-phrase kill rule"),
+    ("skills/whiplash/references/signal-filter.md", r"(?ms)\*\*P0.*?\*\*P1.*?\*\*P2",
+     "signal-filter.md is missing Proof Levels P0/P1/P2"),
+    ("skills/whiplash/references/signal-filter.md", r"`cost_of_fix` gate",
+     "signal-filter.md is missing the cost_of_fix gate"),
+    ("skills/whiplash/references/output-and-visibility.md", r"Diff-to-claim verification",
+     "output-and-visibility.md is missing diff-to-claim verification"),
+    ("skills/whiplash/references/signal-filter.md", r"Zero-finding Proof of Work",
+     "signal-filter.md is missing Zero-finding Proof of Work"),
+    ("skills/whiplash/references/output-and-visibility.md", r"\|\s*`reviewer_model`\s*\|",
+     "output-and-visibility.md is missing optional reviewer_model setting"),
+    ("skills/whiplash/references/output-and-visibility.md", r"`git status --porcelain`",
+     "output-and-visibility.md is missing git status --porcelain dirty-tree guard"),
 ]
 DENYLIST = ("Task tool", "subagent_type", "Bash(", "mcp__", "functions.")
 CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")
@@ -100,6 +120,30 @@ def check_skill(skill_dir):
                     err("lens %s missing heading %r" % (f, h))
             if stem != "_TEMPLATE" and stem not in listed:
                 err("lens %s is not listed in the SKILL.md table" % f)
+        # cross-file consistency: lenses/ <-> LENS_ORDER <-> triage.py triggers
+        triage_path = os.path.join(skill_dir, "scripts", "triage.py")
+        if os.path.isfile(triage_path):
+            with open(triage_path, encoding="utf-8") as tf:
+                triage_text = tf.read()
+            m_order = re.search(r"LENS_ORDER\s*=\s*\[(.*?)\]", triage_text, re.S)
+            if not m_order:
+                err("%s: triage.py missing LENS_ORDER" % name)
+            else:
+                order_lenses = set(re.findall(r'"([a-z0-9-]+)"', m_order.group(1)))
+                file_lenses = {
+                    f[:-3] for f in os.listdir(lens_dir)
+                    if f.endswith(".md") and f[:-3] != "_TEMPLATE"
+                }
+                for lens in sorted(file_lenses - order_lenses):
+                    err("lens %s is missing from LENS_ORDER in triage.py" % lens)
+                for lens in sorted(order_lenses - file_lenses):
+                    err("LENS_ORDER entry %s has no lens file in lenses/" % lens)
+                for lens in sorted(file_lenses):
+                    if not re.search(r's\.add\(\s*"%s"\s*,' % re.escape(lens), triage_text):
+                        err("lens %s has no s.add(...) trigger in triage.py" % lens)
+    anti_slop = os.path.join(skill_dir, "references", "anti-slop.md")
+    if name == "whiplash" and not os.path.isfile(anti_slop):
+        err("whiplash: missing references/anti-slop.md")
     return None
 
 

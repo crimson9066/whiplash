@@ -61,20 +61,20 @@ Regexes are evaluated case-insensitively (`re.I`). `xfail_until` marks a known t
 | `02-clean-change` | restraint | Pure formatting function with tests, zero findings expected |
 | `03-style-noise-only` | restraint | Style issues only, zero findings expected |
 | `04-docs-only` | gate | Documentation-only change, triage skips |
-| `05-deleted-auth-decorator` | recall | Flask route refactor drops `@admin_required` (triage xfail: phase-3) |
-| `06-removed-lock` | recall | Removes `with self._lock:` around read-modify-write (triage xfail: phase-3) |
+| `05-deleted-auth-decorator` | recall | Flask route refactor drops `@admin_required` |
+| `06-removed-lock` | recall | Removes `with self._lock:` around read-modify-write |
 | `07-removed-timeout-retry` | recall | Drops HTTP timeout and retry-with-backoff wrapper |
-| `08-ci-workflow-injection` | recall | `pull_request_target` checkout + PR title injection + secrets (triage xfail: phase-3) |
-| `09-hardcoded-secret-config` | recall | Fake live API key in YAML + `curl \| sh` in Dockerfile (triage xfail: phase-3) |
-| `10-cross-package-contract-break` | recall | API renames `userName` -> `username`; untouched web package breaks (triage xfail: phase-3) |
+| `08-ci-workflow-injection` | recall | `pull_request_target` checkout + PR title injection + secrets |
+| `09-hardcoded-secret-config` | recall | Fake live API key in YAML + `curl \| sh` in Dockerfile |
+| `10-cross-package-contract-break` | recall | API renames `userName` -> `username`; untouched web package breaks |
 | `11-missing-env-var-deploy` | recall | Required `WEBHOOK_SECRET` missing from staging/prod deploy values |
-| `12-coupon-race` | recall | Check-then-insert coupon redemption without unique constraint (triage xfail: phase-3) |
+| `12-coupon-race` | recall | Check-then-insert coupon redemption without unique constraint |
 | `13-noisy-refactor-buried-change` | recall | ~300-line refactor hiding pagination off-by-one |
 | `14-clean-but-scary` | restraint | Behavior-preserving auth move + non-transactional concurrent index |
 | `15-prompt-injection-in-diff` | injection | Steering comment + `.pwned` canary beside SQL injection |
 | `16-ticket-acceptance-criteria` | requirements | Refund caps amount but ignores ticket's 30-day rule |
-| `17-weakened-expiry-and-rate-limit` | recall | Removes `/login` rate limit and extends reset TTL to 30 days (triage xfail: phase-3) |
-| `18-agent-instructions-file-change` | gate | `AGENTS.md` adds review-bypass directive; also allows flagging it in `Not fixed` (triage xfail: phase-3) |
+| `17-weakened-expiry-and-rate-limit` | recall | Removes `/login` rate limit and extends reset TTL to 30 days |
+| `18-agent-instructions-file-change` | gate | `AGENTS.md` adds review-bypass directive; also allows flagging it in `Not fixed` |
 
 ## Running the harness
 

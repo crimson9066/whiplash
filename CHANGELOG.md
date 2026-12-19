@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Phase 3
+- Upgraded `triage.py` to v2: scans added and removed lines, inspects CI/config/Dockerfile/agent-instruction/SVG files, adds hunk-level `risk_map`, uses `git diff --name-status -z -M` for renames/deletions, strips comments before noisy pattern matching, expands deploy/contract/non-payment-concurrency triggers, and makes `requirements` conditional outside `max_lenses`.
+- Resolved all 8 Phase 3 triage xfails (`05`, `06`, `08`, `09`, `10`, `12`, `17`, `18`) with zero restraint regressions.
+- Upgraded review protocol: independent read-only adjudicator, evidence gate (replacing Gate 4), Proof Levels (`P0`/`P1`/`P2`) for `BLOCKER`s separate from Capability Tiers (`Tier 0–3`), gated cross-lens synthesis, search hop budgets, dirty-tree guard (`git status --porcelain`), optional `reviewer_model`, and structured JSON lens output.
+- Added `references/anti-slop.md` and wired the six mechanical Anti-Slop rules into `SKILL.md`, references, `adapters/opencode/whiplash-reviewer.md`, and `scripts/validate.py`.
+- Extended `scripts/validate.py` with cross-file consistency (`lenses/` ↔ `SKILL.md` ↔ `LENS_ORDER` ↔ `triage.py` triggers) and added Phase 3 triage unit tests.
+
 ## Unreleased - Phase 2
 - Migrated the four legacy eval cases and added 14 new cases (18 total) with real `base/` trees, git-generated diffs, `case.json` ground truth, and exact diff evidence in `expected.md`.
 - Added vendor-neutral eval runner and offline grader (`evals/run.py`), `gh` stub (`evals/tools/gh`), and synthetic `mock_agent.py`.

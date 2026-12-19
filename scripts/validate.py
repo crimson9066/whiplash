@@ -310,6 +310,20 @@ def check_eval_cases():
     return len(case_names)
 
 
+def check_adapters():
+    script = os.path.join(ROOT, "scripts", "generate_adapters.py")
+    if not os.path.isfile(script):
+        return err("missing scripts/generate_adapters.py")
+    proc = subprocess.run(
+        [sys.executable, script, "--check", "--root", ROOT],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        universal_newlines=True,
+    )
+    if proc.returncode != 0:
+        err("generated adapters are out of date:\n" + proc.stdout.strip())
+
+
 def main():
     del errors[:]
     skills = os.path.join(ROOT, "skills")
@@ -320,6 +334,7 @@ def main():
         check_skill(d)
     check_required_rules()
     check_harness_neutrality()
+    check_adapters()
     case_count = check_eval_cases() or 0
     if errors:
         print("FAILED")

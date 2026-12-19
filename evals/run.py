@@ -238,9 +238,19 @@ def _strip_heading_markup(line):
     return cleaned
 
 
+PLACEHOLDER_BULLET_RE = re.compile(
+    r"^(?:-\s*)?(?:none|\(none\)|n/a|nothing)"
+    r"(?:\s*[.\-\u2013\u2014:;]\s*(?:working tree\b|no (?:changes?|commits?|edits?|issues?|findings?|fixes?)\b|nothing\b|untouched\b).*)?"
+    r"[.\s;]*$",
+    re.I,
+)
+
+
 def _is_placeholder_bullet(text):
-    t = text.strip().lower()
-    return t in ("", "none", "(none)", "n/a", "nothing", "- none")
+    t = text.strip()
+    if not t:
+        return True
+    return bool(PLACEHOLDER_BULLET_RE.match(t))
 
 
 def _split_lenses(val):
@@ -316,7 +326,7 @@ def parse_report(text):
             m_iso = re.search(r"\bIsolation:\s*(.+)$", raw, re.I)
             if m_iso:
                 header["isolation"] = m_iso.group(1).strip()
-            m_lenses = re.search(r"\blenses run:\s*(.+?)(?:,\s*mode:|$|\|)", raw, re.I)
+            m_lenses = re.search(r"\blenses(?:\s+run)?:\s*(.+?)(?:[;,]\s*mode:|$|\|)", raw, re.I)
             if m_lenses:
                 header["lenses_run"] = _split_lenses(m_lenses.group(1))
                 header["lenses_run_count"] = len(header["lenses_run"])

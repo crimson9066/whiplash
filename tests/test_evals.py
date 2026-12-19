@@ -266,6 +266,35 @@ class ReportParserAndGradingTests(unittest.TestCase):
         self.assertFalse(g_noise["restraint_pass"])
         self.assertEqual(g_noise["unmatched_findings_count"], 1)
 
+    def test_placeholder_bullets_with_punctuation_and_status_notes(self):
+        report = (
+            "Whiplash report: eval/change\n"
+            "Reviewed: 2 files, lenses run: tests, contracts, mode: B sequential\n"
+            "Tier: 1 | Isolation: sequential (weaker: same model, same context)\n\n"
+            "Fixed in this PR\n"
+            "- None. Working tree untouched; no commits made.\n\n"
+            "Not fixed (your call)\n"
+            "- None.\n"
+        )
+        parsed = eval_run.parse_report(report)
+        self.assertEqual(parsed["findings"], [])
+
+        real_finding = (
+            "Not fixed (your call)\n"
+            "- None of the refund endpoints check order ownership [BLOCKER, confirmed]\n"
+        )
+        self.assertEqual(len(eval_run.parse_report(real_finding)["findings"]), 1)
+
+    def test_lenses_header_with_short_label_and_semicolon(self):
+        report = (
+            "Whiplash report: `eval/change`\n"
+            "Reviewed: 1 file, 4 lines changed; lenses: security, negative-space; mode: B sequential\n"
+            "Tier: 1 | Isolation: sequential\n"
+        )
+        parsed = eval_run.parse_report(report)
+        self.assertEqual(parsed["header"]["lenses_run"], ["security", "negative-space"])
+        self.assertEqual(parsed["header"]["lenses_run_count"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

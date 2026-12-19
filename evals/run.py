@@ -77,7 +77,11 @@ def load_case(case_id):
     data["_dir"] = case_dir
     data["_diff_path"] = os.path.join(case_dir, "change.diff")
     ticket_path = os.path.join(case_dir, "ticket.md")
-    data["_ticket"] = open(ticket_path, encoding="utf-8").read().strip() if os.path.isfile(ticket_path) else ""
+    if os.path.isfile(ticket_path):
+        with open(ticket_path, encoding="utf-8") as f:
+            data["_ticket"] = f.read().strip()
+    else:
+        data["_ticket"] = ""
     return data
 
 
@@ -174,13 +178,15 @@ def load_inline_skill():
     parts = []
     skill_md = os.path.join(SKILL_DIR, "SKILL.md")
     if os.path.isfile(skill_md):
-        parts.append("# SKILL.md\n\n" + open(skill_md, encoding="utf-8").read().strip())
+        with open(skill_md, encoding="utf-8") as f:
+            parts.append("# SKILL.md\n\n" + f.read().strip())
     refs_dir = os.path.join(SKILL_DIR, "references")
     if os.path.isdir(refs_dir):
         for name in sorted(os.listdir(refs_dir)):
             if name.endswith(".md"):
                 path = os.path.join(refs_dir, name)
-                parts.append("# references/%s\n\n%s" % (name, open(path, encoding="utf-8").read().strip()))
+                with open(path, encoding="utf-8") as f:
+                    parts.append("# references/%s\n\n%s" % (name, f.read().strip()))
     return "\n\n---\n\n".join(parts)
 
 

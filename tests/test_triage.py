@@ -12,10 +12,26 @@ sys.path.insert(0, os.path.dirname(SCRIPT))
 import triage  # noqa: E402
 
 
-def run(case):
+def list_case_dirs():
+    return sorted(
+        name
+        for name in os.listdir(CASES)
+        if os.path.isfile(os.path.join(CASES, name, "case.json"))
+    )
+
+
+def load_case(case_id):
+    with open(os.path.join(CASES, case_id, "case.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def run_case(case_id):
+    diff_path = os.path.join(CASES, case_id, "change.diff")
     out = subprocess.run(
-        [sys.executable, SCRIPT, "--diff", os.path.join(CASES, case)],
-        stdout=subprocess.PIPE, universal_newlines=True, check=True,
+        [sys.executable, SCRIPT, "--diff", diff_path],
+        stdout=subprocess.PIPE,
+        universal_newlines=True,
+        check=True,
     ).stdout
     return json.loads(out)
 
@@ -25,31 +41,44 @@ def names(result):
 
 
 class TriageCases(unittest.TestCase):
-    def test_planted_bugs_select_the_right_lenses(self):
-        r = run("01-refund-endpoint.diff")
-        self.assertEqual(r["verdict"], "review")
-        for lens in ("security", "data", "reliability", "concurrency"):
-            self.assertIn(lens, names(r))
-
     def test_lens_cap_respected(self):
-        r = run("01-refund-endpoint.diff")
+        r = run_case("01-refund-endpoint")
         self.assertLessEqual(len(r["lenses"]), triage.DEFAULT_MAX_LENSES)
 
     def test_requirements_always_present_on_review(self):
-        for case in ("01-refund-endpoint.diff", "02-clean-change.diff", "03-style-noise-only.diff"):
-            self.assertIn("requirements", names(run(case)))
+        for case in ("01-refund-endpoint", "02-clean-change", "03-style-noise-only"):
+            self.assertIn("requirements", names(run_case(case)))
 
     def test_clean_change_is_cheap(self):
-        r = run("02-clean-change.diff")
+        r = run_case("02-clean-change")
         self.assertLessEqual(len(r["lenses"]), 2)
-
-    def test_docs_only_skips(self):
-        r = run("04-docs-only.diff")
-        self.assertEqual(r["verdict"], "skip")
-        self.assertEqual(r["lenses"], [])
 
     def test_empty_diff_skips(self):
         self.assertEqual(triage.analyze("")["verdict"], "skip")
+
+
+def _make_case_test(case_id, case_data):
+    expect = case_data["triage_expect"]
+
+    def test_fn(self):
+        result = run_case(case_id)
+        lenses = names(result)
+        self.assertEqual(result["verdict"], expect["verdict"], "%s verdict mismatch: %r" % (case_id, result))
+        for inc in expect.get("lenses_include", []):
+            self.assertIn(inc, lenses, "%s missing lens %r (got %r)" % (case_id, inc, lenses))
+        for exc in expect.get("lenses_exclude", []):
+            self.assertNotIn(exc, lenses, "%s unexpectedly included lens %r (got %r)" % (case_id, exc, lenses))
+
+    test_fn.__name__ = "test_case_" + case_id.replace("-", "_")
+    if expect.get("xfail_until"):
+        test_fn = unittest.expectedFailure(test_fn)
+    return test_fn
+
+
+for _cid in list_case_dirs():
+    _data = load_case(_cid)
+    _fn = _make_case_test(_cid, _data)
+    setattr(TriageCases, _fn.__name__, _fn)
 
 
 class TriageRules(unittest.TestCase):

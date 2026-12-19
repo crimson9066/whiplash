@@ -47,7 +47,8 @@ class TriageCases(unittest.TestCase):
         self.assertLessEqual(len(risk_lenses), triage.DEFAULT_MAX_LENSES)
 
     def test_conditional_requirements_outside_max_lenses(self):
-        d = open(os.path.join(CASES, "01-refund-endpoint", "change.diff"), encoding="utf-8").read()
+        with open(os.path.join(CASES, "01-refund-endpoint", "change.diff"), encoding="utf-8") as f:
+            d = f.read()
         with_ticket = triage.analyze(d, max_lenses=2, has_ticket=True)
         w_names = names(with_ticket)
         self.assertIn("requirements", w_names)

@@ -222,6 +222,14 @@ def build_prompt(case, condition):
     return "\n\n".join(sections) + "\n"
 
 
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+BULLET_RE = re.compile(r"^(?:[-*]|\d+[.)])\s+(.*)$")
+METADATA_RE = re.compile(
+    r"^(?:scenario|evidence|smallest fix|why left|severity|confidence|fix|impact|trigger|location|file|line)\s*:",
+    re.I,
+)
+
+
 def _strip_heading_markup(line):
     cleaned = line.strip()
     cleaned = re.sub(r"^#{1,6}\s*", "", cleaned)
@@ -233,6 +241,14 @@ def _strip_heading_markup(line):
 def _is_placeholder_bullet(text):
     t = text.strip().lower()
     return t in ("", "none", "(none)", "n/a", "nothing", "- none")
+
+
+def _split_lenses(val):
+    cleaned = val.strip()
+    if cleaned.lower() in ("none", "[]", "-", "n/a", ""):
+        return []
+    parts = re.split(r"\s*(?:,\s*(?:and\b)?|;|(?:\band\b)|&)\s*", cleaned, flags=re.I)
+    return [p.strip() for p in parts if p.strip() and p.strip().lower() not in ("none", "n/a", "<list>", "and", "[]", "-")]
 
 
 def parse_report(text):
@@ -250,9 +266,14 @@ def parse_report(text):
 
     section = None
     current_bullet = None
+    blank_count = 0
+    in_fence = False
+    fence_char = None
+    fence_len = 0
 
     def flush():
-        nonlocal current_bullet
+        nonlocal current_bullet, blank_count
+        blank_count = 0
         if current_bullet is None:
             return
         body = "\n".join(current_bullet).strip()
@@ -270,6 +291,23 @@ def parse_report(text):
         current_bullet = None
 
     for raw in text.splitlines():
+        # Toggle/skip fenced code blocks so quoted templates or snippets never count as headings/findings.
+        fence_match = FENCE_RE.match(raw)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                continue
+            if marker[0] == fence_char and len(marker) >= fence_len and raw.strip() == marker:
+                in_fence = False
+                fence_char = None
+                fence_len = 0
+                continue
+        if in_fence:
+            continue
+
         # Header metadata (before the first finding/content section)
         if section in (None, "header"):
             m_tier = re.search(r"\bTier:\s*([0-3])\b", raw, re.I)
@@ -280,16 +318,11 @@ def parse_report(text):
                 header["isolation"] = m_iso.group(1).strip()
             m_lenses = re.search(r"\blenses run:\s*(.+?)(?:,\s*mode:|$|\|)", raw, re.I)
             if m_lenses:
-                val = m_lenses.group(1).strip()
-                if val.lower() in ("none", "[]", "-", "n/a", ""):
-                    header["lenses_run"] = []
-                else:
-                    parts = [p.strip() for p in re.split(r"[,;]", val) if p.strip()]
-                    header["lenses_run"] = [p for p in parts if p.lower() not in ("none", "n/a", "<list>")]
+                header["lenses_run"] = _split_lenses(m_lenses.group(1))
                 header["lenses_run_count"] = len(header["lenses_run"])
 
-        # Section detection (only on non-indented lines)
-        if raw and not raw[0].isspace() and not re.match(r"^\s*[-*]\s+", raw):
+        # Section detection (only on non-indented, non-bullet lines)
+        if raw and not raw[0].isspace() and not BULLET_RE.match(raw):
             heading = _strip_heading_markup(raw).lower()
             if heading.startswith("fixed in this pr"):
                 flush()
@@ -313,15 +346,23 @@ def parse_report(text):
                 continue
 
         if section in ("fixed", "not_fixed", "suspicious"):
-            bullet_match = re.match(r"^[-*]\s+(.*)$", raw)
+            bullet_match = BULLET_RE.match(raw) if section in ("fixed", "not_fixed") else re.match(r"^[-*]\s+(.*)$", raw)
             if bullet_match:
                 flush()
                 current_bullet = [bullet_match.group(1)]
-            elif current_bullet is not None and (raw.startswith(" ") or raw.startswith("\t")):
+                continue
+            if raw.strip() == "":
+                if current_bullet is not None:
+                    blank_count += 1
+                    if blank_count > 1:
+                        flush()
+                continue
+            if current_bullet is not None and (raw.startswith(" ") or raw.startswith("\t") or METADATA_RE.match(raw)):
                 current_bullet.append(raw.strip())
-            elif raw.strip() == "":
-                # Blank line ends a bullet only if next non-blank isn't indented; flush is safe for standard template.
-                flush()
+                blank_count = 0
+                continue
+            # Non-indented, non-metadata line terminates the active bullet.
+            flush()
 
     flush()
     return {

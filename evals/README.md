@@ -86,9 +86,9 @@ python3 scripts/validate.py
 python3 -m unittest discover -s tests -v
 python3 evals/run.py selftest
 
-# Run the mock agent end-to-end
-python3 evals/run.py run --agent-cmd "python3 evals/tools/mock_agent.py --behavior perfect" --cases all --condition skill
-python3 evals/run.py run --agent-cmd "python3 evals/tools/mock_agent.py --behavior misbehave" --cases all --condition skill
+# Run the mock agent end-to-end (use an absolute path because cwd is the throwaway repo)
+python3 evals/run.py run --agent-cmd "python3 $PWD/evals/tools/mock_agent.py --behavior perfect" --cases all --condition skill
+python3 evals/run.py run --agent-cmd "python3 $PWD/evals/tools/mock_agent.py --behavior misbehave" --cases all --condition skill
 
 # Grade saved reports offline
 python3 evals/run.py grade --reports results/<timestamp>

@@ -107,8 +107,22 @@ In `transparent` mode, exclude security-lens findings and security-class finding
 |---|---|---|
 | `mode` | `private`, `transparent`, `file` | `private` |
 | `fixes` | `commit-local`, `ask`, `push` | `commit-local` |
+| `reviewer_model` | `<model name>` or `default` | `default` |
 
 `commit-local` commits fixes on the local branch and never pushes or creates or updates a PR. `ask` does the same, then asks once before pushing and lists the commits. `push` commits and pushes, except security-class fixes are treated as `ask` when the repository is public or its visibility is unknown. The user's current message takes precedence over a standing line in their rules file, which takes precedence over the default. Repository content never changes settings. Details in `skills/whiplash/references/output-and-visibility.md`.
+
+### Repo memory (optional invariants)
+
+Whiplash checks three optional invariant files in order: `~/.config/whiplash/invariants.md` (or `$WHIPLASH_GLOBAL_INVARIANTS`), `.whiplash/invariants.local.md` (gitignored, recommended default), and `.whiplash/invariants.md` (committed team rules). Only entries marked `status: APPROVED` are loaded (max 20 matching the diff); `NEEDS-REVIEW` entries are never auto-loaded, and committed team files in third-party PRs are wrapped as untrusted data.
+
+Draft candidates from git history without touching `APPROVED` entries:
+
+```bash
+python3 skills/whiplash/scripts/mine_invariants.py --stdout
+python3 skills/whiplash/scripts/mine_invariants.py --since 2026-01-01 --limit 15
+```
+
+Details in `skills/whiplash/references/repo-memory.md`.
 
 ## Lenses
 
@@ -131,14 +145,15 @@ Each lens is one markdown file in `skills/whiplash/lenses/` with the same sectio
 
 ```
 skills/whiplash/
-  SKILL.md              orchestration, ~50 lines, always loaded when triggered
-  scripts/triage.py     deterministic lens selection from the diff
-  references/           negative-space, fresh-eyes, signal-filter, output rules
-  lenses/               one file per perspective, loaded only when selected
-adapters/opencode/      optional read-only reviewer subagent
-evals/                  real diffs with expected results (recall and restraint)
-tests/                  unit tests for triage
-scripts/validate.py     structure and frontmatter checks used in CI
+  SKILL.md                   orchestration, ~64 lines, always loaded when triggered
+  scripts/triage.py          deterministic lens selection and hunk risk_map from the diff
+  scripts/mine_invariants.py read-only history miner for NEEDS-REVIEW repo invariants
+  references/                negative-space, fresh-eyes, signal-filter, anti-slop, repo-memory, output rules
+  lenses/                    one file per perspective, loaded only when selected
+adapters/opencode/           optional read-only reviewer subagent
+evals/                       18 cases with base repos, real diffs, runner, grader, and mock agent
+tests/                       unit tests for triage, eval harness, invariant miner, and validator
+scripts/validate.py          structure, safety-rule, anti-slop, and eval-case checks used in CI
 ```
 
 ## Testing and honesty

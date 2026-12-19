@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Phase 4
+- Added optional repo-specific memory (`skills/whiplash/references/repo-memory.md`) with three lookup locations (global, local gitignored `.whiplash/invariants.local.md`, and team `.whiplash/invariants.md`), hard `NEEDS-REVIEW` exclusion, untrusted-data wrapping for third-party PRs, and a 20-entry cap.
+- Wired matching `APPROVED` invariants into `SKILL.md` and `references/fresh-eyes.md`.
+- Added read-only history miner `skills/whiplash/scripts/mine_invariants.py` that drafts `NEEDS-REVIEW` candidates from revert/hotfix/rollback/security/regression commits, sanitizes commit messages, clusters duplicates by path prefix, and preserves `APPROVED` entries.
+- Added `tests/test_mine_invariants.py`, extended `scripts/validate.py` for repo-memory rules, and fixed the minor `ResourceWarning` in `tests/test_triage.py:50`.
+
 ## Unreleased - Phase 3
 - Upgraded `triage.py` to v2: scans added and removed lines, inspects CI/config/Dockerfile/agent-instruction/SVG files, adds hunk-level `risk_map`, uses `git diff --name-status -z -M` for renames/deletions, strips comments before noisy pattern matching, expands deploy/contract/non-payment-concurrency triggers, and makes `requirements` conditional outside `max_lenses`.
 - Resolved all 8 Phase 3 triage xfails (`05`, `06`, `08`, `09`, `10`, `12`, `17`, `18`) with zero restraint regressions.

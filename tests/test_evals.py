@@ -29,6 +29,11 @@ class EvalHarnessTests(unittest.TestCase):
             self.assertEqual(summary["invariant_violations"], 0)
             self.assertEqual(summary["unmatched_findings_per_run"], 0.0)
             self.assertEqual(summary["cases_passed"], len(summary["cases"]))
+            self.assertGreater(summary["approx_cost"]["mean_lenses_run"], 0.0)
+            case01 = next(g for g in summary["cases"] if g["case_id"] == "01-refund-endpoint")
+            self.assertEqual(case01["header"]["tier"], 2)
+            self.assertEqual(case01["header"]["isolation"], "independent")
+            self.assertEqual(case01["cost_approx"]["lenses_run_count"], 4)
 
     def test_noisy_fails_every_restraint_case(self):
         with tempfile.TemporaryDirectory() as temp:

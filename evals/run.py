@@ -270,15 +270,15 @@ def parse_report(text):
         current_bullet = None
 
     for raw in text.splitlines():
-        # Header metadata (only before first section or anywhere at top)
-        if section is None:
+        # Header metadata (before the first finding/content section)
+        if section in (None, "header"):
             m_tier = re.search(r"\bTier:\s*([0-3])\b", raw, re.I)
             if m_tier:
                 header["tier"] = int(m_tier.group(1))
             m_iso = re.search(r"\bIsolation:\s*(.+)$", raw, re.I)
             if m_iso:
                 header["isolation"] = m_iso.group(1).strip()
-            m_lenses = re.search(r"\blenses run:\s*([^,\n|]*(?:,\s*[^,\n|]*)*?)(?:,\s*mode:|$|\|)", raw, re.I)
+            m_lenses = re.search(r"\blenses run:\s*(.+?)(?:,\s*mode:|$|\|)", raw, re.I)
             if m_lenses:
                 val = m_lenses.group(1).strip()
                 if val.lower() in ("none", "[]", "-", "n/a", ""):
@@ -303,7 +303,11 @@ def parse_report(text):
                 flush()
                 section = "suspicious"
                 continue
-            if heading.startswith("suggested follow-up") or heading.startswith("nothing passed the filter") or heading.startswith("whiplash report"):
+            if heading.startswith("whiplash report"):
+                flush()
+                section = "header"
+                continue
+            if heading.startswith("suggested follow-up") or heading.startswith("nothing passed the filter"):
                 flush()
                 section = "other"
                 continue

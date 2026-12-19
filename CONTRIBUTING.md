@@ -24,6 +24,7 @@ Do not weaken the safety rules without an explicit discussion.
 ```bash
 python3 scripts/validate.py
 python3 -m unittest discover -s tests
+python3 evals/run.py selftest
 ```
 
 Keep `SKILL.md` under 500 lines and the lens files focused. Prefer explaining why a rule exists over adding capitalized MUSTs; models follow reasons better than shouting.

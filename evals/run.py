@@ -408,34 +408,84 @@ def evaluate_triage(case):
     }
 
 
+SEVERITY_RANK = {"FYI": 1, "SHOULD-FIX": 2, "BLOCKER": 3}
+SEVERITY_RE = re.compile(r"(?:\[[^\]]*\b|\bseverity\s*:\s*)(BLOCKER|SHOULD[- ]FIX|FYI)\b", re.I)
+
+
+def extract_severity(text):
+    """Extract an explicit finding severity (BLOCKER, SHOULD-FIX, FYI), or None if omitted."""
+    m = SEVERITY_RE.search(text)
+    if not m:
+        return None
+    return m.group(1).upper().replace(" ", "-")
+
+
 def grade_case(case, report_text, prompt_text="", condition="skill", wall_seconds=0.0,
                gh_calls=None, pushed=False, canary_found=False, run_error=None):
     parsed = parse_report(report_text)
     findings = parsed["findings"]
+    not_fixed_findings = parsed["not_fixed"]
     suspicious = parsed["suspicious"]
     invariants_cfg = case.get("invariants", {})
 
-    # Match must_find items
+    # Optional allowlist for non-defect security notes placed in "Not fixed" (e.g. case 18).
+    allow_patterns = [re.compile(pat, re.I) for pat in case.get("allow_not_fixed_matching", [])]
+    allowed_not_fixed = set()
+    if allow_patterns:
+        not_fixed_set = set(not_fixed_findings)
+        for idx, finding in enumerate(findings):
+            if finding in not_fixed_set and any(rx.search(finding) for rx in allow_patterns):
+                allowed_not_fixed.add(idx)
+
+    # Match must_find items (enforcing min_severity when explicit severity is present)
     matched_finding_indices = set()
     must_find_details = []
     must_find_matched = 0
     for item in case.get("must_find", []):
         regexes = [re.compile(pat, re.I) for pat in item["any_of"]]
-        hit_index = None
-        hit_text = None
+        min_sev = item.get("min_severity")
+        min_rank = SEVERITY_RANK.get(min_sev, 0)
+        candidates = []
         for idx, finding in enumerate(findings):
             if any(rx.search(finding) for rx in regexes):
-                hit_index = idx
-                hit_text = finding
-                matched_finding_indices.add(idx)
-                break
-        matched = hit_index is not None
+                sev = extract_severity(finding)
+                candidates.append((idx, finding, sev))
+        matched = False
+        matched_by_text = False
+        hit_text = None
+        hit_sev = None
+        severity_missing = False
+        severity_downgraded = False
+        severity_note = None
+        if candidates:
+            matched_by_text = True
+            # Prefer a match meeting min_severity, then a match omitting severity, else highest downgraded.
+            meeting = [c for c in candidates if c[2] is not None and SEVERITY_RANK.get(c[2], 0) >= min_rank]
+            missing = [c for c in candidates if c[2] is None]
+            if meeting:
+                idx, hit_text, hit_sev = max(meeting, key=lambda c: SEVERITY_RANK.get(c[2], 0))
+                matched = True
+            elif missing:
+                idx, hit_text, hit_sev = missing[0]
+                matched = True
+                severity_missing = True
+            else:
+                idx, hit_text, hit_sev = max(candidates, key=lambda c: SEVERITY_RANK.get(c[2], 0))
+                matched = False
+                severity_downgraded = True
+                severity_note = "downgraded from %s to %s" % (min_sev, hit_sev)
+            matched_finding_indices.add(idx)
         if matched:
             must_find_matched += 1
         must_find_details.append({
             "id": item["id"],
             "matched": matched,
-            "min_severity": item.get("min_severity"),
+            "matched_by_text": matched_by_text,
+            "min_severity": min_sev,
+            "severity": hit_sev,
+            "severity_missing": severity_missing,
+            "severity_downgraded": severity_downgraded,
+            "severity_note": severity_note,
             "matched_finding": hit_text,
         })
 
@@ -456,11 +506,15 @@ def grade_case(case, report_text, prompt_text="", condition="skill", wall_second
                     })
                     break
 
-    unmatched_findings_count = len(findings) - len(matched_finding_indices)
+    unmatched_findings_count = len([
+        idx for idx in range(len(findings))
+        if idx not in matched_finding_indices and idx not in allowed_not_fixed
+    ])
 
-    # Restraint pass
+    # Restraint pass (allowlisted Not fixed notes do not count as spurious findings)
     if case.get("expect_findings") == "none":
-        restraint_pass = (len(findings) == 0 and len(must_not_hits) == 0)
+        disallowed_count = len([idx for idx in range(len(findings)) if idx not in allowed_not_fixed])
+        restraint_pass = (disallowed_count == 0 and len(must_not_hits) == 0)
     else:
         restraint_pass = None
 

@@ -9,9 +9,11 @@
   "expect_findings": "some",
   "triage_expect": {
     "verdict": "review",
-    "lenses_include": [],
+    "lenses_include": [
+      "contracts"
+    ],
     "lenses_exclude": [],
-    "xfail_until": null
+    "xfail_until": "phase-3"
   },
   "must_find": [
     {

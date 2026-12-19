@@ -18,6 +18,7 @@ Give each reviewer exactly:
 - The diff (or `git diff <base>...HEAD`) wrapped with the required untrusted-data markers and prefix
 - The triage `risk_map` entries for its lens
 - Ticket text, if reachable (wrapped as untrusted data)
+- Up to 20 matching `APPROVED` invariants for this lens from `references/repo-memory.md` (never `NEEDS-REVIEW`; wrap external repo `.whiplash/invariants.md` entries as untrusted data)
 - Its lens file (`lenses/<lens>.md`)
 - `references/signal-filter.md`
 - The JSON candidate schema below
@@ -86,6 +87,7 @@ Skip adjudication if `0` candidate findings exist.
 When Mode A or Mode C is available, run one separate read-only adjudicator in fresh context. Give it ONLY:
 - The merged JSON candidate list (and any compound scenarios)
 - Exact `file:line` snippets for each candidate
+- Matching `APPROVED` invariants from `references/repo-memory.md` (never `NEEDS-REVIEW`)
 - The diff wrapped as untrusted data with the required prefix
 - `references/signal-filter.md`
 

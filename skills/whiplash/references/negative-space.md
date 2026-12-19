@@ -21,6 +21,8 @@ If a cap stops your search, record one line stating what you stopped checking (f
 6. **New failure paths.** Trace each new network call, parse, lock, or write to where failure is handled and surfaced.
 7. **Silent tests.** List existing tests that still pass if new logic breaks, and new tests that assert nothing meaningful.
 
+8. **AI slop companions.** Check `references/anti-slop.md` section A: duplicated helpers, swallowed errors, invented config keys/fields, weakened checks, bloat, and unclaimed "fixed" claims in PR descriptions.
+
 ## How to search
 
 - Start with `risk_map` entries from `triage.py`.

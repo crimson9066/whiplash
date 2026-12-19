@@ -38,7 +38,7 @@ Capability tiers: `Tier 0` chat only (diff pasted); `Tier 1` shell and git; `Tie
 3. **Negative-space pass.** Read `references/negative-space.md`. Respect hop budgets: max 2 hops, max 5 call sites per symbol, max 15 files read total. Record when a budget stops a search.
 4. **Lens passes.** For each selected lens, read `lenses/<lens>.md` and follow `references/fresh-eyes.md`. Use Mode A (independent reviewers), Mode C (cold-start session), or Mode B (sequential reset, weaker). Pass `reviewer_model` if configured. Each lens returns at most 3 JSON candidates, or `checked_symbols` when zero findings.
 5. **Cross-lens synthesis.** Run only if 2+ evidenced candidates survive from different lenses. Cap at 2 compound scenarios. Chain only separately evidenced findings.
-6. **Adjudicate and verify.** Skip if 0 candidates exist. Otherwise run the read-only adjudicator with `references/signal-filter.md` (fresh context when available). Assign Proof Levels (`P0`/`P1`/`P2`) to `BLOCKER` candidates only. Enforce `cost_of_fix`.
+6. **Adjudicate and verify.** Skip if 0 candidates exist. Otherwise run the read-only adjudicator with `references/signal-filter.md` and `references/anti-slop.md` (fresh context when available). Assign Proof Levels (`P0`/`P1`/`P2`) to `BLOCKER` candidates only. Enforce `cost_of_fix`.
 7. **Act, verify diff, report.** Follow `references/output-and-visibility.md` (including the `git status --porcelain` dirty-tree guard on `commit-local` and diff-to-claim check before listing fixes). One pass plus one re-check of your own fixes. Do not loop.
 
 ## Lenses

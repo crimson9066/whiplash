@@ -9,9 +9,13 @@ A review that reports twenty opinions trains the reader to ignore the one real d
 3. **Not already caught.** Formatters, linters, type checkers, compilers, or existing CI do not already flag it.
 4. **Evidence gate.** Ask: *Is this already prevented in code you read, or explicitly handled in the diff?* Drop only when proven prevented/handled or failing the stakes or kill list. Do not drop a defect just because a competent author "would have considered it."
 
-## Kill list
+## Kill list and Anti-Slop rule
+
+Read `references/anti-slop.md` for full AI code-slop and review-slop checklists.
 
 Never report: naming/casing, formatting, import order, line length, missing docstrings/comments, "extract a helper", generic best-practice advice, theoretical risks without a call path, preferences between working designs, or issues only possible at unreachable scale. A style item survives only when it causes a Gate 2 stake.
+
+Banned hedge/filler phrases in review text and commit messages: `"consider"`, `"might want to"`, `"it's worth noting"`, `"ensure that"`, `"for better readability"`. Use active voice: what breaks, where, and the smallest fix.
 
 ## Verify and Proof Levels (P0 / P1 / P2)
 

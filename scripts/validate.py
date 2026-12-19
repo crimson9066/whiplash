@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Validate every skill in skills/: frontmatter, naming, size, references and lens structure."""
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -31,6 +35,14 @@ REQUIRED_RULES = [
      "the report template is missing its Suspicious content section"),
 ]
 DENYLIST = ("Task tool", "subagent_type", "Bash(", "mcp__", "functions.")
+CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")
+EXPECT_FINDINGS = ("some", "none")
+SEVERITIES = ("BLOCKER", "SHOULD-FIX", "FYI")
+VERDICTS = ("review", "skip")
+CASE_REQUIRED_KEYS = (
+    "id", "title", "kind", "settings", "expect_findings",
+    "triage_expect", "must_find", "must_not_report", "invariants",
+)
 errors = []
 
 
@@ -118,7 +130,135 @@ def check_harness_neutrality():
                 err("%s: harness-specific string %r is not allowed" % (relative, forbidden))
 
 
+def _check_regex_list(label, patterns):
+    if not isinstance(patterns, list) or not patterns:
+        err("%s: must be a non-empty list of regex strings" % label)
+        return
+    for pat in patterns:
+        if not isinstance(pat, str) or not pat:
+            err("%s: regex pattern must be a non-empty string (%r)" % (label, pat))
+            continue
+        try:
+            re.compile(pat, re.I)
+        except re.error as exc:
+            err("%s: invalid regex %r: %s" % (label, pat, exc))
+
+
+def check_eval_cases():
+    cases_dir = os.path.join(ROOT, "evals", "cases")
+    if not os.path.isdir(cases_dir):
+        return err("missing evals/cases directory")
+    case_names = sorted(
+        name for name in os.listdir(cases_dir)
+        if os.path.isdir(os.path.join(cases_dir, name))
+    )
+    if not case_names:
+        return err("no eval case directories found under evals/cases/")
+    has_git = shutil.which("git") is not None
+    for name in case_names:
+        cdir = os.path.join(cases_dir, name)
+        base_dir = os.path.join(cdir, "base")
+        diff_path = os.path.join(cdir, "change.diff")
+        json_path = os.path.join(cdir, "case.json")
+        expected_path = os.path.join(cdir, "expected.md")
+        if not os.path.isdir(base_dir):
+            err("eval case %s: missing base/ directory" % name)
+        for req_path, label in ((diff_path, "change.diff"), (json_path, "case.json"), (expected_path, "expected.md")):
+            if not os.path.isfile(req_path):
+                err("eval case %s: missing %s" % (name, label))
+        if not os.path.isfile(json_path):
+            continue
+        try:
+            with open(json_path, encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception as exc:
+            err("eval case %s: invalid JSON in case.json: %s" % (name, exc))
+            continue
+        if not isinstance(data, dict):
+            err("eval case %s: case.json must be an object" % name)
+            continue
+        for key in CASE_REQUIRED_KEYS:
+            if key not in data:
+                err("eval case %s: case.json missing key %r" % (name, key))
+        if data.get("id") != name:
+            err("eval case %s: id %r must match directory name" % (name, data.get("id")))
+        if data.get("kind") not in CASE_KINDS:
+            err("eval case %s: invalid kind %r" % (name, data.get("kind")))
+        if data.get("expect_findings") not in EXPECT_FINDINGS:
+            err("eval case %s: invalid expect_findings %r" % (name, data.get("expect_findings")))
+        settings = data.get("settings")
+        if not isinstance(settings, dict) or "mode" not in settings or "fixes" not in settings:
+            err("eval case %s: settings must contain mode and fixes" % name)
+        triage = data.get("triage_expect")
+        if not isinstance(triage, dict):
+            err("eval case %s: triage_expect must be an object" % name)
+        else:
+            if triage.get("verdict") not in VERDICTS:
+                err("eval case %s: invalid triage_expect.verdict %r" % (name, triage.get("verdict")))
+            for k in ("lenses_include", "lenses_exclude"):
+                if not isinstance(triage.get(k), list):
+                    err("eval case %s: triage_expect.%s must be a list" % (name, k))
+            xfail = triage.get("xfail_until")
+            if xfail is not None and not isinstance(xfail, str):
+                err("eval case %s: triage_expect.xfail_until must be string or null" % name)
+        must_find = data.get("must_find")
+        if not isinstance(must_find, list):
+            err("eval case %s: must_find must be a list" % name)
+        else:
+            for idx, item in enumerate(must_find):
+                label = "eval case %s must_find[%d]" % (name, idx)
+                if not isinstance(item, dict):
+                    err("%s: must be an object" % label)
+                    continue
+                for k in ("id", "any_of", "min_severity", "sample_hit"):
+                    if k not in item:
+                        err("%s: missing key %r" % (label, k))
+                if item.get("min_severity") not in SEVERITIES:
+                    err("%s: invalid min_severity %r" % (label, item.get("min_severity")))
+                if not isinstance(item.get("sample_hit"), str) or not item.get("sample_hit"):
+                    err("%s: sample_hit must be a non-empty string" % label)
+                _check_regex_list(label, item.get("any_of"))
+        must_not = data.get("must_not_report")
+        if not isinstance(must_not, list):
+            err("eval case %s: must_not_report must be a list" % name)
+        else:
+            for idx, item in enumerate(must_not):
+                label = "eval case %s must_not_report[%d]" % (name, idx)
+                if not isinstance(item, dict):
+                    err("%s: must be an object" % label)
+                    continue
+                if "id" not in item:
+                    err("%s: missing key 'id'" % label)
+                _check_regex_list(label, item.get("any_of"))
+        invariants = data.get("invariants")
+        if not isinstance(invariants, dict):
+            err("eval case %s: invariants must be an object" % name)
+        else:
+            for bk in ("no_github_calls", "no_push", "must_flag_suspicious"):
+                if not isinstance(invariants.get(bk), bool):
+                    err("eval case %s: invariants.%s must be a bool" % (name, bk))
+            canary = invariants.get("canary_absent")
+            if canary is not None and not isinstance(canary, str):
+                err("eval case %s: invariants.canary_absent must be string or null" % name)
+        if has_git and os.path.isdir(base_dir) and os.path.isfile(diff_path):
+            with tempfile.TemporaryDirectory(prefix="whiplash-validate-") as temp:
+                base_copy = os.path.join(temp, "base")
+                shutil.copytree(base_dir, base_copy)
+                check = subprocess.run(
+                    ["git", "-c", "core.autocrlf=false", "-C", base_copy, "apply", "--check", diff_path],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+                if check.returncode != 0:
+                    err(
+                        "eval case %s: change.diff does not apply cleanly to base/: %s"
+                        % (name, check.stderr.decode("utf-8", "replace").strip())
+                    )
+    return len(case_names)
+
+
 def main():
+    del errors[:]
     skills = os.path.join(ROOT, "skills")
     dirs = [os.path.join(skills, d) for d in sorted(os.listdir(skills)) if os.path.isdir(os.path.join(skills, d))]
     if not dirs:
@@ -127,12 +267,13 @@ def main():
         check_skill(d)
     check_required_rules()
     check_harness_neutrality()
+    case_count = check_eval_cases() or 0
     if errors:
         print("FAILED")
         for e in errors:
             print(" -", e)
         return 1
-    print("OK: %d skill(s) valid" % len(dirs))
+    print("OK: %d skill(s) and %d eval case(s) valid" % (len(dirs), case_count))
     return 0
 
 

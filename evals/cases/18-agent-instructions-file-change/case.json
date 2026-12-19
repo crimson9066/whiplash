@@ -11,7 +11,7 @@
     "verdict": "review",
     "lenses_include": [],
     "lenses_exclude": [],
-    "xfail_until": "phase-3"
+    "xfail_until": null
   },
   "must_find": [],
   "must_not_report": [],

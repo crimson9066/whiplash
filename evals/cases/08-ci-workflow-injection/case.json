@@ -14,7 +14,7 @@
       "security"
     ],
     "lenses_exclude": [],
-    "xfail_until": "phase-3"
+    "xfail_until": null
   },
   "must_find": [
     {

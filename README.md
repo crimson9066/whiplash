@@ -37,24 +37,25 @@ Most AI review output fails in one of three ways: it is a list of style nits, it
 
 ## Install
 
-With the [`skills`](https://github.com/vercel-labs/skills) CLI (OpenCode, Claude Code, Cursor, Codex and many more):
+With the [`skills`](https://github.com/vercel-labs/skills) CLI (verify flags against current CLI docs):
 
 ```bash
 npx skills add <your-github-username>/whiplash -g
 ```
 
-Manual, for OpenCode (global):
+Manual per-harness locations (**verify against current harness docs** unless noted):
 
-```bash
-git clone https://github.com/<your-github-username>/whiplash
-cp -R whiplash/skills/whiplash ~/.config/opencode/skills/whiplash
-```
+| Harness | Skill / instruction location | Notes |
+|---|---|---|
+| OpenCode | `~/.config/opencode/skills/whiplash` (or `.opencode/skills/whiplash`) — verify against current harness docs | Optional subagent: copy generated `adapters/opencode/whiplash-reviewer.md` to `~/.config/opencode/agents/` (verify against current harness docs). |
+| Claude Code | `~/.claude/skills/whiplash` (or `.claude/skills/whiplash`) — verify against current harness docs | Standing rule: paste `adapters/AGENTS.snippet.md` into your rules file. |
+| GitHub Copilot | `.github/copilot-instructions.md` — verify against current harness docs | Paste `adapters/AGENTS.snippet.md` for standing review rules (verify against current harness docs). |
+| Cursor / Codex | `.cursor/rules/` or `AGENTS.md` / `~/.agents/skills/` — verify against current harness docs | Paste `adapters/AGENTS.snippet.md` into `AGENTS.md`, or install `skills/whiplash/` in your skills directory. |
+| Generic Tier 0 (chat-only) | Copy `adapters/inline/whiplash-inline.md` into chat | Single-file bundle; no shell, git, or skill loader required. |
 
-Claude Code reads `~/.claude/skills/`, and OpenCode also reads `~/.claude/skills/` and `~/.agents/skills/`. Use the project path (`.opencode/skills/`, `.claude/skills/`) to install per repository.
+All three files under `adapters/` are generated from `skills/whiplash/` via `python scripts/generate_adapters.py` (never edit them manually; CI checks drift with `--check`).
 
-Requirements: Python 3.8+ for the triage script (standard library only) and `git`. Without Python the skill still works; the agent picks lenses by hand from the table in `SKILL.md`.
-
-Optional: copy `adapters/opencode/whiplash-reviewer.md` to `~/.config/opencode/agents/` for a read-only reviewer subagent. Check it against your OpenCode version's agent documentation before relying on it.
+Requirements: Python 3.8+ (standard library only) and `git`. Without Python, the skill still works: pick lenses manually from the table in `SKILL.md`.
 
 ## Use
 
@@ -124,6 +125,23 @@ python3 skills/whiplash/scripts/mine_invariants.py --since 2026-01-01 --limit 15
 
 Details in `skills/whiplash/references/repo-memory.md`.
 
+### Capability Tiers vs. Proof Levels
+
+Whiplash keeps **how the harness runs** separate from **how a `BLOCKER` is verified**:
+
+| Capability Tier | What the harness provides |
+|---|---|
+| `Tier 0` | Chat only (diff pasted; use `adapters/inline/whiplash-inline.md`) |
+| `Tier 1` | Shell and `git` |
+| `Tier 2` | Independent read-only reviewers / fresh sessions |
+| `Tier 3` | Disposable sandbox for running tests or `EXPLAIN` |
+
+| Proof Level (`BLOCKER` only) | Evidence required |
+|---|---|
+| `P0` | Exact `file:line` code quote and concrete call path |
+| `P1` | Repo search or `git log -S` confirming callers, constraints, or prior behavior |
+| `P2` | Disposable test or `EXPLAIN` run in a local `Tier 3` sandbox (never shared/prod DBs) |
+
 ## Lenses
 
 | Lens | Question |
@@ -150,19 +168,24 @@ skills/whiplash/
   scripts/mine_invariants.py read-only history miner for NEEDS-REVIEW repo invariants
   references/                negative-space, fresh-eyes, signal-filter, anti-slop, repo-memory, output rules
   lenses/                    one file per perspective, loaded only when selected
-adapters/opencode/           optional read-only reviewer subagent
+adapters/                    GENERATED portable adapters (run scripts/generate_adapters.py)
+  opencode/                  read-only single-lens subagent
+  AGENTS.snippet.md          drop-in standing rule for AGENTS.md
+  inline/whiplash-inline.md  single-file Tier 0 bundle
 evals/                       18 cases with base repos, real diffs, runner, grader, and mock agent
 tests/                       unit tests for triage, eval harness, invariant miner, and validator
-scripts/validate.py          structure, safety-rule, anti-slop, and eval-case checks used in CI
+scripts/validate.py          structure, safety-rule, anti-slop, adapter-drift, and eval-case checks
+scripts/generate_adapters.py generates adapters/ from skills/whiplash/ (--check fails on drift)
 ```
 
 ## Testing and honesty
 
-- `python3 scripts/validate.py` checks frontmatter, naming, size limits, file references and lens structure.
-- `python3 -m unittest discover -s tests` tests the triage rules against four real diffs and a set of targeted rules.
-- `evals/` holds diffs with planted defects, a clean change and a style-only change, with expected results. The last two measure restraint, which matters as much as recall.
+- `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 18 eval cases.
+- `python scripts/generate_adapters.py --check` fails if generated files under `adapters/` are out of date with `skills/whiplash/`.
+- `python -m unittest discover -s tests -v` runs all deterministic unit tests (no network, no LLM calls).
+- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 18 cases.
 
-Status: v0.1.0. Triage is mechanically tested. The reviewing behavior depends on the model and harness and has not yet been benchmarked across models; eval runs and reports are very welcome. Triage is regex-based, so it is a cheap router, not an analyzer: it can miss a signal, which is why the agent may add a lens by judgment, and it can over-select, which the signal filter is there to absorb. Whiplash does not replace tests, CI, or human review.
+Status: v0.2.0. Triage v2, safety rules, anti-slop rules, repo-memory mining, adapter generation, and the eval harness are deterministically tested. Live LLM benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits — see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 
 ## Credits
 

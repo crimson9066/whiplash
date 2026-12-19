@@ -22,12 +22,23 @@ Do not weaken the safety rules without an explicit discussion.
 ## Before opening a PR
 
 ```bash
-python3 scripts/validate.py
-python3 -m unittest discover -s tests
-python3 evals/run.py selftest
+python scripts/validate.py
+python scripts/generate_adapters.py --check
+python -m unittest discover -s tests -v
+python evals/run.py selftest
 ```
 
-Keep `SKILL.md` under 500 lines and the lens files focused. Prefer explaining why a rule exists over adding capitalized MUSTs; models follow reasons better than shouting.
+If you edit `skills/whiplash/SKILL.md` or anything under `skills/whiplash/references/`, regenerate the portable adapters:
+
+```bash
+python scripts/generate_adapters.py
+```
+
+Keep `SKILL.md` under 100 lines and the lens files focused. Prefer explaining why a rule exists over adding capitalized MUSTs; models follow reasons better than shouting.
+
+### Windows notes
+
+POSIX is the primary runtime; Windows works best-effort. CI runs on `ubuntu-latest` across Python 3.8, 3.11, and 3.13. On Windows, use `python` instead of `python3` if `python3` points to the Microsoft Store stub. A `evals/tools/gh.cmd` shim is included alongside the POSIX `evals/tools/gh` stub. Some restricted Windows sandboxes block MSYS2 `sh.exe` during local `git push` in eval harness tests; run tests outside that restriction when exercising bare-origin push checks.
 
 ## Security
 

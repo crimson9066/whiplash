@@ -174,6 +174,8 @@ Each lens is one markdown file in `skills/whiplash/lenses/` with the same sectio
 skills/whiplash/
   SKILL.md                   orchestration, ~64 lines, always loaded when triggered
   scripts/triage.py          deterministic lens selection and hunk risk_map from the diff
+  scripts/repo_profile.py    read-only JSON profile: stacks, candidate commands, risk files
+  scripts/check_report.py    deterministic private-report and public-text contract checker
   scripts/mine_invariants.py read-only history miner for NEEDS-REVIEW repo invariants
   references/                negative-space, fresh-eyes, signal-filter, anti-slop, repo-memory, output rules
   lenses/                    one file per perspective, loaded only when selected
@@ -181,19 +183,20 @@ adapters/                    GENERATED portable adapters (run scripts/generate_a
   opencode/                  read-only single-lens subagent and slash commands
   AGENTS.snippet.md          drop-in standing rule for AGENTS.md
   inline/whiplash-inline.md  single-file Tier 0 bundle
-evals/                       23 cases with base repos, real diffs, runner, grader, and mock agent
-tests/                       unit tests for triage, eval harness, invariant miner, report checker, and validator
+evals/                       24 cases with base repos, real diffs, runner, grader, and mock agent
+tests/                       unit tests for triage, repo profile, eval harness, invariant miner, report checker, and validator
 scripts/validate.py          structure, safety-rule, anti-slop, adapter-drift, and eval-case checks
 scripts/generate_adapters.py generates adapters/ from skills/whiplash/ (--check fails on drift)
 ```
 
 ## Testing and honesty
 
-- `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 23 eval cases.
+- `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 24 eval cases.
+- `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, candidate test/lint/typecheck/build/migrate/deploy commands with their sources, and test/deploy/migration/agent-instruction/lock files.
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract; add `--public <file>` to check public-facing text for banned words, security leaks, and process/AI mentions.
 - `python scripts/generate_adapters.py --check` fails if generated files under `adapters/` are out of date with `skills/whiplash/`.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests (no network, no LLM calls).
-- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 23 cases.
+- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 24 cases.
 
 Status: v0.2.0. Triage v2, safety rules, anti-slop rules, repo-memory mining, adapter generation, and the eval harness are deterministically tested. Live LLM benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits — see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 

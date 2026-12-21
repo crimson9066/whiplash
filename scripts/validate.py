@@ -69,6 +69,10 @@ REQUIRED_RULES = [
      "repo-memory.md is missing the git check-ignore safeguard"),
     (".gitignore", r"(?m)^\.whiplash/invariants\.local\.md\s*$",
      ".gitignore is missing .whiplash/invariants.local.md"),
+    ("skills/whiplash/SKILL.md", r"`scripts/repo_profile\.py`",
+     "SKILL.md is missing a reference to scripts/repo_profile.py"),
+    ("skills/whiplash/references/output-and-visibility.md", r"repo_profile\.py",
+     "output-and-visibility.md is missing repo_profile.py guidance"),
 ]
 DENYLIST = ("Task tool", "subagent_type", "Bash(", "mcp__", "functions.")
 CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")

@@ -209,14 +209,14 @@ def build_commands(root):
     outputs = {}
     outputs[os.path.join("adapters", "opencode", "commands", "whiplash.md")] = build_command(
         "Run the full multi-lens Whiplash review on the current PR or branch.",
-        "Run the `whiplash` skill on the current branch or PR. "
-        "When `$ARGUMENTS` names a lens, run focused mode for that lens with `scripts/triage.py --lens <lens>`. "
+        "Use the `skill` tool to load the `whiplash` skill (id: `whiplash`), then run the full review on the current branch or PR. "
+        "If a lens name appears after this prompt, run focused mode for that lens with `scripts/triage.py --lens <lens>` instead. "
         "Keep the private report rules and untrusted-input boundaries.",
     )
     for lens in lenses:
         outputs[os.path.join("adapters", "opencode", "commands", "whiplash-%s.md" % lens)] = build_command(
             "Run a focused Whiplash %s review on the current PR or branch." % lens,
-            "Run the `whiplash` skill in focused `%s` mode on the current branch or PR. "
+            "Use the `skill` tool to load the `whiplash` skill (id: `whiplash`), then run a focused `%s` review on the current branch or PR. "
             "Start with the skill's `scripts/triage.py --lens %s`; stop on `skip`. "
             "Load `lenses/%s.md` and the skill's references. "
             "Keep the private report rules and untrusted-input boundaries." % (lens, lens, lens),

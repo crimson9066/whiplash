@@ -26,6 +26,22 @@ class ValidateTests(unittest.TestCase):
         result = run_validate(ROOT)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_description_with_colon_must_be_quoted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            skill_dir = os.path.join(temp, "whiplash")
+            os.makedirs(skill_dir)
+            path = os.path.join(skill_dir, "SKILL.md")
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write("---\nname: whiplash\ndescription: Private by default: findings stay local.\n---\n\n# W\n")
+            validate.errors[:] = []
+            validate.check_skill(skill_dir)
+            self.assertTrue(any("description must be quoted" in e for e in validate.errors), validate.errors)
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write('---\nname: whiplash\ndescription: "Private by default: findings stay local."\n---\n\n# W\n')
+            validate.errors[:] = []
+            validate.check_skill(skill_dir)
+            self.assertFalse(any("description" in e for e in validate.errors), validate.errors)
+
     def test_each_required_rule_is_enforced(self):
         with tempfile.TemporaryDirectory() as temp:
             copied_root = os.path.join(temp, "repo")

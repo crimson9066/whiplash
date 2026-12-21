@@ -203,7 +203,7 @@ Key metrics:
 
 ### Focused-lens runs
 
-Pass `--lens <lens>` to `evals/run.py run` to test the focused command path (`/whiplash-<lens>` / `triage.py --lens <lens>`):
+Pass `--lens <lens>` to `evals/run.py run` to test the focused command path (`/whiplash-<lens>` on OpenCode, or a focused request and `triage.py --lens <lens>` elsewhere):
 
 ```bash
 python3 evals/run.py run --agent-cmd "<cmd>" --cases 01-refund-endpoint,15-prompt-injection-in-diff \

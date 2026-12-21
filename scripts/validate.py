@@ -141,6 +141,13 @@ def check_skill(skill_dir):
     if not NAME_RE.match(fm.get("name", "")) or not 1 <= len(fm.get("name", "")) <= 64:
         err("%s: invalid name" % name)
     desc = fm.get("description", "")
+    if desc.startswith('"') and desc.endswith('"'):
+        try:
+            desc = json.loads(desc)
+        except ValueError:
+            err("%s: description is not a valid double-quoted string" % name)
+    elif ": " in desc or " #" in desc:
+        err("%s: description must be quoted when it contains ': ' or ' #'" % name)
     if not 1 <= len(desc) <= 1024:
         err("%s: description must be 1-1024 chars (is %d)" % (name, len(desc)))
     if len(text.splitlines()) > 500:

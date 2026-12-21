@@ -18,7 +18,7 @@ Run after any PR is opened or updated, before starting the next ticket. Run `tri
 
 ## Focused lens commands
 
-`/whiplash` runs the full review. `/whiplash-<lens>` (or `/whiplash <lens>`) runs only that lens: pass `--lens <lens>` to `triage.py`, load that lens file and the normal references, and still do the negative-space pass, adjudication, and private report. Stop on `skip`. Requirements runs only when it is the focused lens or ticket text is present in a full review.
+`/whiplash` runs the full review where the harness provides it. To run one lens, name it in the request (for example `/whiplash-security` where slash commands are installed, or ask for whiplash focused on security): pass `--lens <lens>` to `triage.py`, load that lens file and the normal references, and still do the negative-space pass, adjudication, and private report. Stop on `skip`. Requirements runs only when it is the focused lens or ticket text is present in a full review.
 
 ## Visibility (read this first)
 

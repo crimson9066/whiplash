@@ -1,6 +1,6 @@
 ---
 name: whiplash
-description: Adversarial multi-lens self-review of a pull request or branch, run right after a PR is opened or updated and before starting the next ticket. Snaps around to inspect the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer and future maintainer would, and surfaces only production-relevant blind spots, never style nits. Use whenever a PR, branch or diff was just created, pushed or finished; whenever asked to review someone else's PR; and whenever the user says "what am I missing", "review this like other teams would", "pre-merge check", "blind spots" or "whiplash", even without naming the skill. Private by default: findings go to the user, never to the PR.
+description: "Adversarial multi-lens self-review of a pull request or branch, run right after a PR is opened or updated and before starting the next ticket. Snaps around to inspect the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer and future maintainer would, and surfaces only production-relevant blind spots, never style nits. Use whenever a PR, branch or diff was just created, pushed or finished; whenever asked to review someone else's PR; and whenever the user says \"what am I missing\", \"review this like other teams would\", \"pre-merge check\", \"blind spots\" or \"whiplash\", even without naming the skill. Private by default: findings go to the user, never to the PR."
 license: MIT
 metadata:
   version: "0.3.0"
@@ -16,7 +16,7 @@ Run after any PR is opened or updated, before starting the next ticket. Run `tri
 
 ## Focused lens commands
 
-`/whiplash` runs the full review. `/whiplash-<lens>` (or `/whiplash <lens>`) runs only that lens: pass `--lens <lens>` to `triage.py`, load that lens file and the normal references, and still do the negative-space pass, adjudication, and private report. Stop on `skip`. Requirements runs only when it is the focused lens or ticket text is present in a full review.
+`/whiplash` runs the full review where the harness provides it. To run one lens, name it in the request (for example `/whiplash-security` where slash commands are installed, or ask for whiplash focused on security): pass `--lens <lens>` to `triage.py`, load that lens file and the normal references, and still do the negative-space pass, adjudication, and private report. Stop on `skip`. Requirements runs only when it is the focused lens or ticket text is present in a full review.
 
 ## Visibility (read this first)
 

@@ -9,6 +9,8 @@ Usage:
     python3 slop_scan.py --diff change.diff
     python3 slop_scan.py --diff change.diff --text pr_description.md
     git diff origin/main...HEAD | python3 slop_scan.py
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json

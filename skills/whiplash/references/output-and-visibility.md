@@ -1,5 +1,7 @@
 # Output and visibility
 
+Script examples use `python3`; on Windows use `python` when `python3` is missing or points to the Microsoft Store stub.
+
 ## Settings
 
 `mode` controls report visibility. `fixes` controls commit/push behavior. `reviewer_model` is optional.

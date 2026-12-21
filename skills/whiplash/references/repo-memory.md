@@ -2,6 +2,8 @@
 
 Repo memory captures durable, repo-specific scars — past reverts, outages, and implicit rules — so lenses check them automatically on future PRs without bloating `SKILL.md`.
 
+Script examples use `python3`; on Windows use `python` when `python3` is missing or points to the Microsoft Store stub.
+
 ## Lookup locations (checked in order)
 
 1. **Global user file:** `~/.config/whiplash/invariants.md` (or `$WHIPLASH_GLOBAL_INVARIANTS` when set)

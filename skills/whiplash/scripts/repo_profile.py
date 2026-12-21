@@ -6,6 +6,8 @@ Standard library only, deterministic, never executes project commands.
 Usage:
     python3 repo_profile.py
     python3 repo_profile.py --repo /path/to/repo
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json

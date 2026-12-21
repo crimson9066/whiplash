@@ -7,6 +7,8 @@ Usage:
     python3 check_report.py report.md --root . --diff change.diff
     cat report.md | python3 check_report.py --json
 
+On Windows, use `python` instead of `python3`.
+
 With --root and/or --diff, evidence citations (file:line and quote) are checked
 against the working tree and the diff post-image, and Fixed-in-this-PR paths
 must appear in the diff.

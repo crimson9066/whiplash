@@ -4,6 +4,8 @@
 Usage:
     python3 evals/new_case.py --capture path/to/failure-capture.md
     python3 evals/new_case.py --capture failure-capture.md --out evals/cases
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json

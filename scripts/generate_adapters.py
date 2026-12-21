@@ -9,6 +9,8 @@ Outputs:
 Usage:
     python3 scripts/generate_adapters.py          # write/update generated files
     python3 scripts/generate_adapters.py --check  # exit non-zero on drift
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import os
@@ -272,7 +274,7 @@ def main(argv=None):
             print("ADAPTER DRIFT DETECTED:")
             for item in stale:
                 print(" - " + item)
-            print("Run: python3 scripts/generate_adapters.py")
+            print("Run: python3 scripts/generate_adapters.py (Windows: python scripts/generate_adapters.py)")
             return 1
         print("OK: %d generated adapter(s) up to date" % len(outputs))
         return 0

@@ -10,6 +10,8 @@ Usage:
     python3 triage.py --diff change.diff   # read a diff file ("-" for stdin)
     python3 triage.py --max-lenses 6
     python3 triage.py --no-ticket          # omit conditional requirements lens
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json

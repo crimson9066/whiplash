@@ -59,7 +59,7 @@ The skill follows the [Agent Skills specification](https://agentskills.io/specif
 
 All files under `adapters/` are generated from `skills/whiplash/` with `python scripts/generate_adapters.py`. Do not edit them manually; CI checks drift with `--check`.
 
-Requirements: Python 3.8 or newer and `git` for the scripted tiers. Without Python, the skill still works by picking lenses manually from the table in `SKILL.md`, and the inline bundle covers chat-only use.
+Requirements: Python 3.8 or newer and `git` for the scripted tiers. Examples show `python3`; on Windows use `python` when `python3` is missing or points to the Microsoft Store stub. Without Python, the skill still works by picking lenses manually from the table in `SKILL.md`, and the inline bundle covers chat-only use.
 
 ## Branches and releases
 

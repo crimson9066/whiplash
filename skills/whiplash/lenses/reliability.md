@@ -24,3 +24,5 @@ Client configuration and defaults of the HTTP or DB library; existing metrics an
 
 ## Severity calibration
 BLOCKER when a single dependency hiccup can take down the service or silently lose data. SHOULD-FIX when the failure is contained but invisible or slow to detect.
+
+Floor: outbound HTTP on a request path with no timeout is SHOULD-FIX. Removed retry or backoff on a flaky dependency is SHOULD-FIX. Money movement exposed to retry without idempotency is BLOCKER; cross-check the concurrency lens.

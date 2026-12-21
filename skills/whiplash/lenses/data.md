@@ -23,3 +23,5 @@ Normalization preferences, naming of columns, "consider an index" without a quer
 
 ## Severity calibration
 BLOCKER for locks or rewrites on large production tables and for loss or corruption on partial failure. SHOULD-FIX for missing indexes on queries that will degrade gradually.
+
+Floor: `CREATE INDEX` without `CONCURRENTLY`, `ADD COLUMN` with a rewrite default, or a validating constraint on a large or unknown-size hot table is SHOULD-FIX at minimum, and BLOCKER when the table is known large or the lock blocks writes during deploy.

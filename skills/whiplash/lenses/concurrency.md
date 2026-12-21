@@ -24,3 +24,5 @@ The retry configuration of the caller (client, queue, scheduler); uniqueness con
 
 ## Severity calibration
 BLOCKER when a retry or race can move money, duplicate irreversible effects or corrupt data. SHOULD-FIX when the interleaving needs rare timing and causes a recoverable inconsistency.
+
+Floor: money movement reachable through a timeout, retry or duplicate request without an idempotency key is BLOCKER. Check-then-insert on a unique business operation with no database constraint is SHOULD-FIX.

@@ -24,3 +24,5 @@ Style of the API, REST purity, "this should be versioned" with no identified con
 
 ## Severity calibration
 BLOCKER when an existing consumer breaks on deploy with no migration path. SHOULD-FIX when the break is limited to optional fields or internal consumers you can name.
+
+Floor: renaming or removing a serialized field consumed by another package in the same repo, with no consumer update in the diff, is SHOULD-FIX.

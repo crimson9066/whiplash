@@ -23,3 +23,5 @@ Coverage percentages, test naming or structure preferences, "add more tests" wit
 
 ## Severity calibration
 SHOULD-FIX is the usual ceiling. BLOCKER only when a high-stakes behavior (money, auth, data deletion) is changed with nothing guarding it.
+
+Floor: weakened or skipped tests in the same diff are SHOULD-FIX. No-op tests that assert nothing meaningful are SHOULD-FIX. An auth guard removed with no test covering the route is BLOCKER.

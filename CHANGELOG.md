@@ -1,8 +1,19 @@
 # Changelog
 
-## Unreleased - Phase 1
-- Added untrusted-input handling, private suspicious-content reporting, configurable fix delivery and security-aware visibility rules.
-- Added capability and isolation reporting plus validation for safety rules and harness-neutral wording.
+## 0.3.0
+- **Focused lens persona (Phase 1):** Added `triage.py --lens <lens>` and `triage.py --mode focused`, focused `/whiplash-<lens>` slash commands for all ten lenses, severity floors, silent-omission rescan, and a balanced hunk `risk_map`.
+- **Actionable private report (Phase 2):** Added `Verdict` (`READY`, `READY WITH NOTES`, `BLOCKED`), a recorded `Verification` command/result, and a `recommended:` option on every unfixed finding.
+- **Mechanical self-checks (Phase 3):** Added `scripts/check_report.py` for deterministic private-report and public-text contract checks, wired it into the protocol and validator, and guarded `.whiplash/invariants.local.md` against accidental commits.
+- **Hardened evals (Phase 4):** Enforced the report contract in the grader and mock agent, added focused-lens eval mode and per-lens metrics, and expanded the suite to 24 cases with TypeScript, Go, Terraform, restraint, injection, and fix-mode verification cases.
+- **Repo profile (Phase 5):** Added read-only `scripts/repo_profile.py` to detect stacks, package manager, test/deploy/migration/agent-instruction/lock files, and candidate verification commands with sources; wired into the protocol and output guidance.
+- **Slop and authorship signals (Phase 6):** Added read-only `scripts/slop_scan.py` with separate `slop_signal` and heuristic `authorship_signal` blocks for diffs and prose, documented limits in `references/slop-detection.md`, required a private-only report section, and kept signals out of public text, commits, and peer-PR repos.
+
+## 0.2.0
+- **Safety & visibility (Phase 1):** Added untrusted-input handling (`<<<UNTRUSTED_DATA` / `UNTRUSTED_DATA>>>`), private `Suspicious content` reporting, configurable fix delivery (`fixes: commit-local` default, `ask`, `push`), `transparent`-mode security exclusion, and Capability Tier / Isolation reporting.
+- **Eval harness (Phases 2 & 2.1):** Expanded to 18 real-git eval cases (`base/`, `change.diff`, `case.json`, `expected.md`, optional `ticket.md`), added vendor-neutral `evals/run.py` runner/grader/comparator, `gh` safety stub, synthetic `mock_agent.py`, hardened report parser, `min_severity` downgrade checks, case 18 `Not fixed` allowlist, and offline CI tests.
+- **Triage v2 & protocol upgrades (Phase 3):** Scanned added and removed lines, CI/config/Dockerfile/agent-instruction/SVG files, added hunk-level `risk_map`, used `git diff --name-status -z -M` for renames/deletions, stripped single-line comments before noisy matches, expanded deploy/contract/non-payment-concurrency triggers, and made `requirements` conditional outside `max_lenses`. Resolved all 8 Phase 3 triage xfails (`05`, `06`, `08`, `09`, `10`, `12`, `17`, `18`). Added independent read-only adjudicator, evidence gate, Proof Levels (`P0`/`P1`/`P2`) for `BLOCKER`s separate from Capability Tiers (`Tier 0–3`), gated cross-lens synthesis, search hop budgets, dirty-tree guard (`git status --porcelain`), optional `reviewer_model`, structured JSON lens output, and `references/anti-slop.md`.
+- **Repo memory (Phase 4):** Added `references/repo-memory.md` with three lookup locations (global, local gitignored `.whiplash/invariants.local.md`, team `.whiplash/invariants.md`), hard `NEEDS-REVIEW` exclusion, untrusted-data wrapping, 20-entry cap, and read-only `scripts/mine_invariants.py` with unit tests.
+- **Portability & release hygiene (Phase 5):** Added `scripts/generate_adapters.py` (`--check` drift detection) generating `adapters/opencode/whiplash-reviewer.md`, `adapters/AGENTS.snippet.md`, and `adapters/inline/whiplash-inline.md` from `skills/whiplash/`; wired drift check into `scripts/validate.py` and `.github/workflows/validate.yml` across Python `3.8`, `3.11`, and `3.13`; updated `README.md` with per-harness install table and Tier/Proof reference.
 
 ## 0.1.0
 - Initial release: orchestrating skill, deterministic triage, ten lenses, negative-space pass, fresh-eyes protocol, signal filter, private/transparent/file output modes.

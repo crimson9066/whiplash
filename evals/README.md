@@ -158,7 +158,7 @@ Each example below is **unverified: check the CLI's current flags**:
 
 ### 3-case smoke test before full baseline
 
-Before spending credits on the full 24-case × 3-repeat baseline, run a 3-case smoke test (`--repeat 1`) covering recall, restraint, and prompt-injection handling:
+Before spending credits on the full 27-case × 3-repeat baseline, run a 3-case smoke test (`--repeat 1`) covering recall, restraint, and prompt-injection handling:
 
 ```bash
 python3 evals/run.py run \

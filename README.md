@@ -79,6 +79,8 @@ Whiplash triggers from its description when a PR is created, pushed, or finished
 
 Focused commands run one lens without lens selection: `/whiplash-security`, `/whiplash-reliability`, `/whiplash-concurrency`, `/whiplash-data`, `/whiplash-release`, `/whiplash-contracts`, `/whiplash-tests`, `/whiplash-architecture`, `/whiplash-maintainability`, and `/whiplash-requirements`. Pass the lens to `triage.py --lens <lens>`. `/whiplash <lens>` does the same when the harness forwards arguments.
 
+Peer PR reviews run read-only: no edits, commits, pushes, comments, or reactions, and `Fixed in this PR` stays `- None.`. Fetch the diff without checking out the branch using `gh pr diff <number> > /tmp/pr.diff`, run triage with `--peer --diff`, and check the report with `check_report.py --peer`. Slop and authorship signals stay in the private report; they are never posted or used as proof of authorship.
+
 To make it standing behavior, add one line to your global agent rules (for example `~/.config/opencode/AGENTS.md` or `CLAUDE.md`):
 
 > After creating or updating any PR, and before starting another task, run the `whiplash` skill.
@@ -231,7 +233,7 @@ Run these checks from the full tree on `dev` or `staging`:
 - `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 24 cases.
 - `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, candidate test, lint, typecheck, build, migrate, and deploy commands with their sources, plus test, deploy, migration, agent-instruction, and lock files.
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
-- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. Add `--root <repo> --diff <diff-file>` to verify every evidenced `file:line` and quote against the working tree or diff and confirm paths in `Fixed in this PR` appear in the diff. Add `--public <file>` to check public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
+- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. Add `--root <repo> --diff <diff-file>` to verify every evidenced `file:line` and quote against the working tree or diff and confirm paths in `Fixed in this PR` appear in the diff. Add `--peer` for a read-only peer review (non-empty `Fixed in this PR` fails). Add `--public <file>` to check public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
 Status: v0.3.0. Focused lens mode, report verdict, verification and recommended fields, the report-contract checker, repo-memory guards, the hardened eval suite (24 cases, per-lens metrics, fix-mode verification), the repo profile, and slop and authorship scanning are tested deterministically. Live model benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits; see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 

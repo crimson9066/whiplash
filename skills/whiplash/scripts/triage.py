@@ -808,6 +808,7 @@ def main(argv=None):
     ap.add_argument("--diff", help="read a unified diff from this file, or '-' for stdin")
     ap.add_argument("--max-lenses", type=int, default=DEFAULT_MAX_LENSES)
     ap.add_argument("--lens", choices=LENS_ORDER, help="focused mode: select only this lens")
+    ap.add_argument("--peer", action="store_true", help="peer PR review: read-only, fixes none")
     ticket_group = ap.add_mutually_exclusive_group()
     ticket_group.add_argument("--has-ticket", action="store_true", help="ticket text is present; include requirements lens")
     ticket_group.add_argument("--no-ticket", action="store_true", help="no ticket text; omit requirements lens")
@@ -838,6 +839,9 @@ def main(argv=None):
         text = r.stdout
 
     result = analyze(text, args.max_lenses, has_ticket=has_ticket, name_status_records=name_status_records, focused_lens=args.lens)
+    if args.peer:
+        result["review_mode"] = "peer"
+        result["fixes"] = "none"
     if base:
         result["base"] = base
     print(json.dumps(result, indent=2))

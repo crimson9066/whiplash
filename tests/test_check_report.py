@@ -278,6 +278,25 @@ class CheckReportTests(unittest.TestCase):
             empty_diff = check_report.check_report(fixed, root=temp, diff_text="")
             self.assertTrue(any("no changed files" in e for e in empty_diff), empty_diff)
 
+    def test_peer_mode_rejects_fixed_claims(self):
+        self.assertEqual(check_report.check_report(EVIDENCE_REPORT, peer=True), [])
+        fixed = EVIDENCE_REPORT.replace(
+            "Fixed in this PR\n- None.",
+            "Fixed in this PR\n- Refund handler now checks ownership [BLOCKER] - added an ownership check",
+        )
+        errors = check_report.check_report(fixed, peer=True)
+        self.assertTrue(any("peer review is read-only" in e for e in errors), errors)
+        self.assertEqual(check_report.check_report(fixed), [])
+        proc = subprocess.run(
+            [sys.executable, SCRIPT, "--peer", "--json"],
+            input=fixed,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("peer review is read-only", proc.stdout)
+
     def test_cli_root_and_diff_flags(self):
         with tempfile.TemporaryDirectory() as temp:
             self._write_tree(temp, {

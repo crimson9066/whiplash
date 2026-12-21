@@ -69,6 +69,20 @@ class TriageCases(unittest.TestCase):
     def test_empty_diff_skips(self):
         self.assertEqual(triage.analyze("")["verdict"], "skip")
 
+    def test_peer_flag_marks_review_read_only(self):
+        for case in ("01-refund-endpoint", "04-docs-only"):
+            diff_path = os.path.join(CASES, case, "change.diff")
+            out = subprocess.run(
+                [sys.executable, SCRIPT, "--diff", diff_path, "--peer", "--no-ticket"],
+                stdout=subprocess.PIPE,
+                universal_newlines=True,
+                check=True,
+            ).stdout
+            result = json.loads(out)
+            self.assertEqual(result["review_mode"], "peer", case)
+            self.assertEqual(result["fixes"], "none", case)
+        self.assertNotIn("fixes", run_case("01-refund-endpoint"))
+
     def test_focused_lens_selects_only_that_lens_and_its_risk_map(self):
         with open(os.path.join(CASES, "01-refund-endpoint", "change.diff"), encoding="utf-8") as f:
             d = f.read()

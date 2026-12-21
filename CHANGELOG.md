@@ -2,6 +2,7 @@
 
 ## Unreleased
 - **Evidence verifier:** `check_report.py --root <repo> --diff <diff-file>` now checks each `Not fixed` and `Suspicious content` `file:line` and quoted snippet against the working tree or diff post-image, and rejects paths in `Fixed in this PR` that are not in the diff.
+- **Read-only peer PR mode:** `triage.py --peer --diff <file>` marks peer reviews read-only with `fixes: none`, `check_report.py --peer` rejects fix claims, and the protocol documents fetching a foreign PR diff with `gh pr diff` without checking out the branch.
 
 ## 0.3.0
 - **Focused lens persona (Phase 1):** Added `triage.py --lens <lens>` and `triage.py --mode focused`, focused `/whiplash-<lens>` slash commands for all ten lenses, severity floors, silent-omission rescan, and a balanced hunk `risk_map`.

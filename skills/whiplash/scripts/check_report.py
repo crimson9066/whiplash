@@ -322,13 +322,17 @@ def _verify_evidence(text, root=None, diff_text=None):
     return errors
 
 
-def check_report(text, public_text=None, root=None, diff_text=None):
+def check_report(text, public_text=None, root=None, diff_text=None, peer=False):
     lines = _plain_lines(text)
     sections = _sections(lines)
     header_text = "\n".join(sections["header"])
-    findings = _bullets(sections["fixed"]) + _bullets(sections["not_fixed"])
+    fixed_items = _bullets(sections["fixed"])
+    findings = fixed_items + _bullets(sections["not_fixed"])
     not_fixed = _bullets(sections["not_fixed"])
     errors = []
+
+    if peer and fixed_items:
+        errors.append("peer review is read-only: Fixed in this PR must stay empty (None)")
 
     if not re.search(r"^whiplash report:", header_text, re.M | re.I):
         errors.append("missing `Whiplash report:` header")
@@ -411,6 +415,7 @@ def main(argv=None):
     ap.add_argument("--public", help="optional public-facing text to check for leaks")
     ap.add_argument("--root", help="repository root used to verify evidence citations")
     ap.add_argument("--diff", dest="diff_path", help="unified diff of the reviewed change")
+    ap.add_argument("--peer", action="store_true", help="peer review mode: reject fixed claims")
     ap.add_argument("--json", action="store_true", help="print JSON result")
     args = ap.parse_args(argv)
 
@@ -429,7 +434,7 @@ def main(argv=None):
     if args.diff_path:
         with open(args.diff_path, encoding="utf-8", errors="replace") as f:
             diff_text = f.read()
-    errors = check_report(text, public_text=public_text, root=root, diff_text=diff_text)
+    errors = check_report(text, public_text=public_text, root=root, diff_text=diff_text, peer=args.peer)
     if args.json:
         sys.stdout.write(json.dumps({"ok": not errors, "errors": errors}, indent=2) + "\n")
     elif errors:

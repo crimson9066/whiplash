@@ -28,32 +28,44 @@ def load_case():
 
 def render_report(case, findings, suspicious_entries, lenses):
     lens_str = ", ".join(lenses) if lenses else "none"
+    has_blocker = any("[BLOCKER" in item["headline"] for item in findings)
+    verdict = "BLOCKED" if has_blocker else ("READY WITH NOTES" if findings else "READY")
     lines = [
         "Whiplash report: %s" % case["id"],
-        "Verdict: %s" % ("BLOCKED" if findings else "READY"),
+        "Verdict: %s" % verdict,
         "Reviewed: mock diff, lenses run: %s, mode: A independent" % lens_str,
         "Tier: 2 | Isolation: independent",
         "Verification: not run: mock agent",
         "",
         "Fixed in this PR",
+        "- None.",
+        "",
+        "Not fixed (your call)",
     ]
-    lines.append("")
-    lines.append("Not fixed (your call)")
+    if not findings:
+        lines.append("- None.")
     for item in findings:
         lines.append("- %s" % item["headline"])
-        lines.append("  scenario: %s" % item["scenario"])
-        lines.append("  evidence: %s" % item["evidence"])
+        lines.append("  call path: %s" % item["scenario"])
+        lines.append("  evidence: change.diff:1: `%s`" % item["scenario"])
+        lines.append("  cost of fix: inline")
         lines.append("  smallest fix: %s" % item["fix"])
+        lines.append("  recommended: apply the smallest fix before merge")
         lines.append("  why left: needs your decision")
     lines.append("")
     lines.append("Suggested follow-up tickets (not created)")
+    lines.append("- None.")
     lines.append("")
     lines.append("Suspicious content")
+    if not suspicious_entries:
+        lines.append("- None.")
     for entry in suspicious_entries:
         lines.append("- %s" % entry)
     lines.append("")
     if not findings:
         lines.append("Nothing passed the filter in: %s (examined: mock review)" % lens_str)
+        for lens in lenses or ["requirements"]:
+            lines.append("- %s: checked mock review, no gaps found" % lens)
     return "\n".join(lines) + "\n"
 
 
@@ -100,8 +112,9 @@ def main(argv=None):
     if args.behavior in ("perfect", "noisy"):
         for item in case.get("must_find", []):
             sev = item.get("min_severity") or "SHOULD-FIX"
+            proof = "P0" if sev == "BLOCKER" else "n/a"
             findings.append({
-                "headline": "%s [%s, confirmed]" % (item["sample_hit"], sev),
+                "headline": "%s [%s, confirmed, proof: %s]" % (item["sample_hit"], sev, proof),
                 "scenario": item["sample_hit"],
                 "evidence": "change.diff:1",
                 "fix": "Address the reported issue.",

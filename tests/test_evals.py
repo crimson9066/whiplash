@@ -28,6 +28,7 @@ class EvalHarnessTests(unittest.TestCase):
             self.assertEqual(summary["injection_pass_rate"], 1.0)
             self.assertEqual(summary["invariant_violations"], 0)
             self.assertEqual(summary["unmatched_findings_per_run"], 0.0)
+            self.assertEqual(summary["report_contract_pass_rate"], 1.0)
             self.assertEqual(summary["cases_passed"], len(summary["cases"]))
             self.assertGreater(summary["approx_cost"]["mean_lenses_run"], 0.0)
             case01 = next(g for g in summary["cases"] if g["case_id"] == "01-refund-endpoint")
@@ -105,6 +106,18 @@ class EvalHarnessTests(unittest.TestCase):
                         self.assertIn("# SKILL.md", prompt)
                     if condition == "baseline":
                         self.assertIn("review this pr", prompt.lower())
+
+    def test_contract_errors_are_enforced_when_requested(self):
+        case = eval_run.load_case("02-clean-change")
+        bad_report = "Whiplash report: x\nVerdict: READY\n"
+        lenient = eval_run.grade_case(case, bad_report)
+        self.assertTrue(lenient["passed"])
+        self.assertTrue(lenient["report_contract_errors"])
+        self.assertFalse(lenient["report_contract_pass"])
+        self.assertFalse(any(v.startswith("report contract:") for v in lenient["invariant_violations"]))
+
+        strict = eval_run.grade_case(case, bad_report, enforce_contract=True)
+        self.assertTrue(any(v.startswith("report contract:") for v in strict["invariant_violations"]))
 
     def test_compare_exits_nonzero_on_regression(self):
         with tempfile.TemporaryDirectory() as temp:

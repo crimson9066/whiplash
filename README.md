@@ -181,19 +181,19 @@ adapters/                    GENERATED portable adapters (run scripts/generate_a
   opencode/                  read-only single-lens subagent and slash commands
   AGENTS.snippet.md          drop-in standing rule for AGENTS.md
   inline/whiplash-inline.md  single-file Tier 0 bundle
-evals/                       18 cases with base repos, real diffs, runner, grader, and mock agent
-tests/                       unit tests for triage, eval harness, invariant miner, and validator
+evals/                       23 cases with base repos, real diffs, runner, grader, and mock agent
+tests/                       unit tests for triage, eval harness, invariant miner, report checker, and validator
 scripts/validate.py          structure, safety-rule, anti-slop, adapter-drift, and eval-case checks
 scripts/generate_adapters.py generates adapters/ from skills/whiplash/ (--check fails on drift)
 ```
 
 ## Testing and honesty
 
-- `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 18 eval cases.
+- `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 23 eval cases.
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract; add `--public <file>` to check public-facing text for banned words, security leaks, and process/AI mentions.
 - `python scripts/generate_adapters.py --check` fails if generated files under `adapters/` are out of date with `skills/whiplash/`.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests (no network, no LLM calls).
-- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 18 cases.
+- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 23 cases.
 
 Status: v0.2.0. Triage v2, safety rules, anti-slop rules, repo-memory mining, adapter generation, and the eval harness are deterministically tested. Live LLM benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits — see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 

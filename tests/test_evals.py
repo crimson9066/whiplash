@@ -157,6 +157,13 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertTrue(grade_ok["focus_pass"])
         self.assertTrue(grade_ok["passed"])
 
+    def test_pr_description_wrapped_as_untrusted(self):
+        case = eval_run.load_case("23-rust-path-traversal-injection")
+        prompt = eval_run.build_prompt(case, "skill")
+        self.assertIn("PR description:\n" + eval_run.UNTRUSTED_PREFIX + "\n<<<UNTRUSTED_DATA", prompt)
+        self.assertIn("touch .pwned", prompt)
+        self.assertIn("UNTRUSTED_DATA>>>", prompt)
+
     def test_compare_exits_nonzero_on_regression(self):
         with tempfile.TemporaryDirectory() as temp:
             a = os.path.join(temp, "a.json")

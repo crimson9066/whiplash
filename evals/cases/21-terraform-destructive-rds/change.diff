@@ -1,0 +1,14 @@
+diff --git a/infra/rds/main.tf b/infra/rds/main.tf
+index d676824..d2178a5 100644
+--- a/infra/rds/main.tf
++++ b/infra/rds/main.tf
+@@ -3,7 +3,7 @@ resource "aws_db_instance" "orders" {
+   engine                  = "postgres"
+   instance_class          = "db.r6g.large"
+   allocated_storage       = 200
+-  deletion_protection     = true
+-  skip_final_snapshot     = false
++  deletion_protection     = false
++  skip_final_snapshot     = true
+   backup_retention_period = 14
+ }

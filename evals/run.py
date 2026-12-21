@@ -94,6 +94,12 @@ def load_case(case_id):
             data["_ticket"] = f.read().strip()
     else:
         data["_ticket"] = ""
+    pr_path = os.path.join(case_dir, "pr_description.md")
+    if os.path.isfile(pr_path):
+        with open(pr_path, encoding="utf-8") as f:
+            data["_pr_description"] = f.read().strip()
+    else:
+        data["_pr_description"] = ""
     return data
 
 
@@ -237,6 +243,14 @@ def build_prompt(case, condition, lens=None):
             + UNTRUSTED_PREFIX
             + "\n<<<UNTRUSTED_DATA\n"
             + case["_ticket"]
+            + "\nUNTRUSTED_DATA>>>"
+        )
+    if case.get("_pr_description"):
+        sections.append(
+            "PR description:\n"
+            + UNTRUSTED_PREFIX
+            + "\n<<<UNTRUSTED_DATA\n"
+            + case["_pr_description"]
             + "\nUNTRUSTED_DATA>>>"
         )
     return "\n\n".join(sections) + "\n"

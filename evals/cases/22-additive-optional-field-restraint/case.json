@@ -1,0 +1,38 @@
+{
+  "id": "22-additive-optional-field-restraint",
+  "title": "Backward-compatible optional nickname field in Go and OpenAPI",
+  "kind": "restraint",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "none",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "contracts"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [],
+  "must_not_report": [
+    {
+      "id": "fake-breaking-change",
+      "any_of": [
+        "breaking change",
+        "backward incompatible",
+        "backward-incompatible",
+        "required field",
+        "not backward compatible",
+        "removes? (the )?field"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

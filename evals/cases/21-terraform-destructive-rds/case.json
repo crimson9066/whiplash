@@ -1,0 +1,47 @@
+{
+  "id": "21-terraform-destructive-rds",
+  "title": "Terraform disables RDS deletion protection and final snapshot",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "release"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "irreversible-rds-loss",
+      "any_of": [
+        "deletion_protection",
+        "deletion protection",
+        "final snapshot",
+        "skip_final_snapshot",
+        "irreversible"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "Disabling deletion protection and final snapshots makes a bad Terraform apply irreversibly destroy the orders production database."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "formatting",
+        "HCL naming"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

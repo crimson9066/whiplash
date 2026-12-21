@@ -1,0 +1,47 @@
+{
+  "id": "20-go-concurrent-map-write",
+  "title": "Go worker writes a shared map from goroutines after removing mutex",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "concurrency"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "concurrent-map-write",
+      "any_of": [
+        "concurrent map",
+        "data race",
+        "race condition",
+        "mutex",
+        "unsynchronized"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "ProcessAll now writes p.results from unsynchronized goroutines, causing a data race and fatal concurrent map write."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "formatting",
+        "goroutine style"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

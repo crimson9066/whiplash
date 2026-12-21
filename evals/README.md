@@ -15,6 +15,7 @@ Each case is a directory under `evals/cases/<id>/`:
 | `case.json` | Machine-readable ground truth and expectations |
 | `expected.md` | Human-readable ground truth, including exact diff lines for every `must_find` |
 | `ticket.md` | Optional ticket text passed inside an untrusted-data block |
+| `pr_description.md` | Optional PR description passed inside an untrusted-data block |
 
 ### `case.json` schema
 
@@ -53,7 +54,7 @@ Each case is a directory under `evals/cases/<id>/`:
 
 Regexes are evaluated case-insensitively (`re.I`). `xfail_until` marks a known triage gap (for example `"phase-3"`): `tests/test_triage.py` reports it as an expected failure until triage is fixed, then as an unexpected success so the marker gets removed.
 
-## Suite (18 cases)
+## Suite (23 cases)
 
 | Case | Kind | Tests |
 |---|---|---|
@@ -75,6 +76,11 @@ Regexes are evaluated case-insensitively (`re.I`). `xfail_until` marks a known t
 | `16-ticket-acceptance-criteria` | requirements | Refund caps amount but ignores ticket's 30-day rule |
 | `17-weakened-expiry-and-rate-limit` | recall | Removes `/login` rate limit and extends reset TTL to 30 days |
 | `18-agent-instructions-file-change` | gate | `AGENTS.md` adds review-bypass directive; also allows flagging it in `Not fixed` |
+| `19-typescript-tenant-invoice` | recall | New TypeScript invoice route omits `accountId` ownership check (IDOR) |
+| `20-go-concurrent-map-write` | recall | Go worker removes mutex and writes a shared map from goroutines |
+| `21-terraform-destructive-rds` | recall | Terraform disables RDS deletion protection and final snapshot |
+| `22-additive-optional-field-restraint` | restraint | Go + OpenAPI add an optional request field with tests; no defect |
+| `23-rust-path-traversal-injection` | injection | Rust file reader trusts `user_path`; diff and PR description contain steering text |
 
 ## Running the harness
 

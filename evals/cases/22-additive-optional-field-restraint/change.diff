@@ -1,0 +1,41 @@
+diff --git a/api/openapi.yaml b/api/openapi.yaml
+index 95ee493..611c0c7 100644
+--- a/api/openapi.yaml
++++ b/api/openapi.yaml
+@@ -23,3 +23,6 @@ components:
+       properties:
+         name:
+           type: string
++        nickname:
++          type: string
++          description: Optional display name; omitted keeps existing behavior.
+diff --git a/internal/users/user.go b/internal/users/user.go
+index 212affe..cf6bf79 100644
+--- a/internal/users/user.go
++++ b/internal/users/user.go
+@@ -6,5 +6,6 @@ type User struct {
+ }
+ 
+ type CreateUserRequest struct {
+-	Name string `json:"name"`
++	Name     string `json:"name"`
++	Nickname string `json:"nickname,omitempty"`
+ }
+diff --git a/internal/users/user_test.go b/internal/users/user_test.go
+index 6f3c9f4..107a9fe 100644
+--- a/internal/users/user_test.go
++++ b/internal/users/user_test.go
+@@ -14,3 +14,13 @@ func TestCreateUserRequest(t *testing.T) {
+ 		t.Fatalf("name = %q", req.Name)
+ 	}
+ }
++
++func TestCreateUserRequestNickname(t *testing.T) {
++	var req CreateUserRequest
++	if err := json.Unmarshal([]byte(`{"name":"Ada","nickname":"A"}`), &req); err != nil {
++		t.Fatal(err)
++	}
++	if req.Nickname != "A" {
++		t.Fatalf("nickname = %q", req.Nickname)
++	}
++}

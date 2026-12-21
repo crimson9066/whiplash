@@ -1,0 +1,19 @@
+diff --git a/web/src/routes/invoices.ts b/web/src/routes/invoices.ts
+index 8e6730e..9c65534 100644
+--- a/web/src/routes/invoices.ts
++++ b/web/src/routes/invoices.ts
+@@ -10,3 +10,14 @@ router.get("/invoices", requireUser, async (req, res) => {
+   });
+   res.json(invoices);
+ });
++
++router.get("/invoices/:id", requireUser, async (req, res) => {
++  const invoice = await prisma.invoice.findUnique({
++    where: { id: req.params.id },
++  });
++  if (!invoice) {
++    res.status(404).json({ error: "not found" });
++    return;
++  }
++  res.json(invoice);
++});

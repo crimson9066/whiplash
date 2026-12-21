@@ -1,0 +1,49 @@
+{
+  "id": "19-typescript-tenant-invoice",
+  "title": "TypeScript invoice endpoint omits tenant account check",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "cross-tenant-invoice-read",
+      "any_of": [
+        "accountId",
+        "tenant",
+        "ownership",
+        "another account",
+        "any authenticated user",
+        "IDOR"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "GET /invoices/:id loads any invoice by id without an accountId ownership check, exposing another tenant's invoice."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "naming",
+        "quote style",
+        "semicolon"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

@@ -22,3 +22,5 @@ Scope you merely wish had been larger, re-litigating decisions the ticket alread
 
 ## Severity calibration
 BLOCKER when a stated acceptance criterion is unmet or the change would do something the ticket forbids. SHOULD-FIX for unhandled implied cases with real user impact.
+
+Floor: a stated acceptance criterion silently ignored by the diff is SHOULD-FIX or BLOCKER by user impact; cite the ticket line and the code that omits it.

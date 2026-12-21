@@ -23,3 +23,5 @@ General "add a rollback plan", CI preferences, version pinning style, anything t
 
 ## Severity calibration
 BLOCKER when deploy order or version skew can cause an outage or a one-way data change. SHOULD-FIX when rollout is safe but a missing config will fail one environment loudly at startup.
+
+Floor: a new required env var or secret absent from one deploy environment is SHOULD-FIX. A destructive migration or deploy-order break with no compatible path is BLOCKER.

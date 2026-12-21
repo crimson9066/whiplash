@@ -23,3 +23,5 @@ Preferences between two reasonable structures, "this should be a separate servic
 
 ## Severity calibration
 BLOCKER only when the change creates a correctness problem through the structural choice (for example in-memory state behind a load balancer). Otherwise SHOULD-FIX when it will plausibly cause a bug in the next change, and rarely higher.
+
+Floor: process memory behind multiple instances, or a second source of truth for auth or money rules, is BLOCKER.

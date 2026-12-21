@@ -47,7 +47,7 @@ Manual per-harness locations (**verify against current harness docs** unless not
 
 | Harness | Skill / instruction location | Notes |
 |---|---|---|
-| OpenCode | `~/.config/opencode/skills/whiplash` (or `.opencode/skills/whiplash`) — verify against current harness docs | Optional subagent: copy generated `adapters/opencode/whiplash-reviewer.md` to `~/.config/opencode/agents/` (verify against current harness docs). |
+| OpenCode | `~/.config/opencode/skills/whiplash` (or `.opencode/skills/whiplash`) — verify against current harness docs | Optional subagent: copy generated `adapters/opencode/whiplash-reviewer.md` to `~/.config/opencode/agents/` (verify against current harness docs). Copy `adapters/opencode/commands/*.md` to the harness commands directory (usually `~/.config/opencode/command/`; verify path) for `/whiplash` and `/whiplash-<lens>` commands. |
 | Claude Code | `~/.claude/skills/whiplash` (or `.claude/skills/whiplash`) — verify against current harness docs | Standing rule: paste `adapters/AGENTS.snippet.md` into your rules file. |
 | GitHub Copilot | `.github/copilot-instructions.md` — verify against current harness docs | Paste `adapters/AGENTS.snippet.md` for standing review rules (verify against current harness docs). |
 | Cursor / Codex | `.cursor/rules/` or `AGENTS.md` / `~/.agents/skills/` — verify against current harness docs | Paste `adapters/AGENTS.snippet.md` into `AGENTS.md`, or install `skills/whiplash/` in your skills directory. |
@@ -64,6 +64,8 @@ Whiplash triggers from its description when a PR is created, pushed or finished,
 > I just opened this PR. Run whiplash.
 
 > Review PR 482 with whiplash, tell me only, don't comment on it.
+
+Focused commands run one lens without lens selection: `/whiplash-security`, `/whiplash-reliability`, `/whiplash-concurrency`, `/whiplash-data`, `/whiplash-release`, `/whiplash-contracts`, `/whiplash-tests`, `/whiplash-architecture`, `/whiplash-maintainability`, `/whiplash-requirements`. Pass the lens to `triage.py --lens <lens>`. `/whiplash <lens>` does the same when the harness forwards arguments.
 
 To make it standing behavior, add one line to your global agent rules (for example `~/.config/opencode/AGENTS.md`):
 
@@ -169,7 +171,7 @@ skills/whiplash/
   references/                negative-space, fresh-eyes, signal-filter, anti-slop, repo-memory, output rules
   lenses/                    one file per perspective, loaded only when selected
 adapters/                    GENERATED portable adapters (run scripts/generate_adapters.py)
-  opencode/                  read-only single-lens subagent
+  opencode/                  read-only single-lens subagent and slash commands
   AGENTS.snippet.md          drop-in standing rule for AGENTS.md
   inline/whiplash-inline.md  single-file Tier 0 bundle
 evals/                       18 cases with base repos, real diffs, runner, grader, and mock agent

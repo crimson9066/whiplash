@@ -23,3 +23,5 @@ Naming, formatting, file length, function size, "needs comments", preference for
 
 ## Severity calibration
 SHOULD-FIX at most in nearly all cases. Raise to BLOCKER only if the trap is already causing wrong behavior in this diff.
+
+Floor: swallowed exceptions or hidden fallback values that turn a failure into success are SHOULD-FIX.

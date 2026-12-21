@@ -15,6 +15,10 @@ Inspect your own change from behind. After writing code, the author's reasoning 
 
 Run after any PR is opened or updated, before starting the next ticket. Run `triage.py` first. If it returns `skip`, stop and say nothing about a review.
 
+## Focused lens commands
+
+`/whiplash` runs the full review. `/whiplash-<lens>` (or `/whiplash <lens>`) runs only that lens: pass `--lens <lens>` to `triage.py`, load that lens file and the normal references, and still do the negative-space pass, adjudication, and private report. Stop on `skip`. Requirements runs only when it is the focused lens or ticket text is present in a full review.
+
 ## Visibility (read this first)
 
 Reviews are private between you and the user. Default settings: `mode: private`, `fixes: commit-local`, optional `reviewer_model`. Details: `references/output-and-visibility.md`.
@@ -40,7 +44,7 @@ Capability tiers: `Tier 0` chat only (diff pasted); `Tier 1` shell and git; `Tie
 3. **Negative-space pass.** Read `references/negative-space.md`. Respect hop budgets: max 2 hops, max 5 call sites per symbol, max 15 files read total. Record when a budget stops a search.
 4. **Lens passes.** For each selected lens, read `lenses/<lens>.md` and follow `references/fresh-eyes.md`. Use Mode A (independent reviewers), Mode C (cold-start session), or Mode B (sequential reset, weaker). Pass `reviewer_model` if configured. Each lens returns at most 3 JSON candidates, or `checked_symbols` when zero findings.
 5. **Cross-lens synthesis.** Run only if 2+ evidenced candidates survive from different lenses. Cap at 2 compound scenarios. Chain only separately evidenced findings.
-6. **Adjudicate and verify.** Skip if 0 candidates exist. Otherwise run the read-only adjudicator with `references/signal-filter.md` and `references/anti-slop.md` (fresh context when available). Assign Proof Levels (`P0`/`P1`/`P2`) to `BLOCKER` candidates only. Enforce `cost_of_fix`.
+6. **Adjudicate and verify.** Skip if 0 candidates exist. Otherwise run the read-only adjudicator with `references/signal-filter.md` and `references/anti-slop.md` (fresh context when available). Assign Proof Levels (`P0`/`P1`/`P2`) to `BLOCKER` candidates only. Enforce `cost_of_fix`. Re-scan selected-lens `risk_map` hunks and high-risk auth, payment, migration, deploy, and contract hunks so none are silently dropped.
 7. **Act, verify diff, report.** Follow `references/output-and-visibility.md` (including the `git status --porcelain` dirty-tree guard on `commit-local` and diff-to-claim check before listing fixes). One pass plus one re-check of your own fixes. Do not loop.
 
 ## Lenses
@@ -211,6 +215,8 @@ Never give the adjudicator the author's PR description, plan, or conversation hi
 In Mode B, run adjudication inline after a reset and keep the `sequential (weaker: same model, same context)` label in the report.
 
 The adjudicator kills candidates failing the gates, enforces `cost_of_fix` (non-`inline` fixes go under `Not fixed (your call)` with their trade-off), checks Proof Levels on `BLOCKER`s, and strips banned filler wording.
+
+After filtering, re-scan every `risk_map` entry from the selected or focused lens and every auth, payment, migration, deploy, or contract hunk in the diff. Each hunk must map to a surviving candidate or appear in a lens's `checked_symbols`. Do not silently drop a high-risk hunk; record any gap under `Not fixed (your call)`.
 
 ---
 

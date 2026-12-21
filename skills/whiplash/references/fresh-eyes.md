@@ -96,3 +96,5 @@ Never give the adjudicator the author's PR description, plan, or conversation hi
 In Mode B, run adjudication inline after a reset and keep the `sequential (weaker: same model, same context)` label in the report.
 
 The adjudicator kills candidates failing the gates, enforces `cost_of_fix` (non-`inline` fixes go under `Not fixed (your call)` with their trade-off), checks Proof Levels on `BLOCKER`s, and strips banned filler wording.
+
+After filtering, re-scan every `risk_map` entry from the selected or focused lens and every auth, payment, migration, deploy, or contract hunk in the diff. Each hunk must map to a surviving candidate or appear in a lens's `checked_symbols`. Do not silently drop a high-risk hunk; record any gap under `Not fixed (your call)`.

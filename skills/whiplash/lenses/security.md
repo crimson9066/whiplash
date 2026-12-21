@@ -24,3 +24,5 @@ Generic "validate your inputs" advice, hashing algorithm preferences with no wea
 
 ## Severity calibration
 BLOCKER when an unauthenticated or wrongly-authorized caller can read or modify data, or secrets leak. SHOULD-FIX when exploitation needs unusual preconditions or the exposure is limited to low-sensitivity data.
+
+Floor: a write or money endpoint reachable by any authenticated user without an ownership or role check is BLOCKER. A committed live-looking secret is BLOCKER. A remote script piped to a shell is SHOULD-FIX. Removing an auth guard from a sensitive route is BLOCKER; removing a rate limit or lengthening a token TTL is SHOULD-FIX.

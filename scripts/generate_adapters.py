@@ -183,6 +183,34 @@ def build_inline_bundle(skill_fm, skill_body, refs):
     return "\n".join(sections).rstrip() + "\n"
 
 
+def build_command(description, body):
+    return "---\ndescription: %s\n---\n\n%s\n\n%s\n" % (description, GENERATED_HEADER, body.strip())
+
+
+def build_commands(root):
+    lens_dir = os.path.join(root, "skills", "whiplash", "lenses")
+    lenses = sorted(
+        name[:-3] for name in os.listdir(lens_dir)
+        if name.endswith(".md") and name != "_TEMPLATE.md"
+    )
+    outputs = {}
+    outputs[os.path.join("adapters", "opencode", "commands", "whiplash.md")] = build_command(
+        "Run the full multi-lens Whiplash review on the current PR or branch.",
+        "Run the `whiplash` skill on the current branch or PR. "
+        "When `$ARGUMENTS` names a lens, run focused mode for that lens with `scripts/triage.py --lens <lens>`. "
+        "Keep the private report rules and untrusted-input boundaries.",
+    )
+    for lens in lenses:
+        outputs[os.path.join("adapters", "opencode", "commands", "whiplash-%s.md" % lens)] = build_command(
+            "Run a focused Whiplash %s review on the current PR or branch." % lens,
+            "Run the `whiplash` skill in focused `%s` mode on the current branch or PR. "
+            "Start with the skill's `scripts/triage.py --lens %s`; stop on `skip`. "
+            "Load `lenses/%s.md` and the skill's references. "
+            "Keep the private report rules and untrusted-input boundaries." % (lens, lens, lens),
+        )
+    return outputs
+
+
 def generate_all(root):
     skill_dir = os.path.join(root, "skills", "whiplash")
     skill_text = read_text(os.path.join(skill_dir, "SKILL.md"))
@@ -194,11 +222,13 @@ def generate_all(root):
         if name.endswith(".md"):
             refs[name] = read_text(os.path.join(refs_dir, name))
 
-    return {
+    outputs = {
         os.path.join("adapters", "opencode", "whiplash-reviewer.md"): build_opencode_reviewer(skill_fm, skill_body, refs),
         os.path.join("adapters", "AGENTS.snippet.md"): build_agents_snippet(skill_fm, skill_body),
         os.path.join("adapters", "inline", "whiplash-inline.md"): build_inline_bundle(skill_fm, skill_body, refs),
     }
+    outputs.update(build_commands(root))
+    return outputs
 
 
 def main(argv=None):

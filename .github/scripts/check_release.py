@@ -66,8 +66,9 @@ def check(root):
         if os.path.isfile(path):
             err("dev-only path must not exist on main: %s" % rel)
         elif os.path.isdir(path):
-            for _, _, filenames in os.walk(path):
-                if filenames:
+            for dirpath, dirnames, filenames in os.walk(path):
+                dirnames[:] = [name for name in dirnames if name != "__pycache__"]
+                if any(not name.endswith(".pyc") for name in filenames):
                     err("dev-only path must not exist on main: %s" % rel)
                     break
     for rel in REQUIRED_FILES:

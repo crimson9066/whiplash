@@ -50,6 +50,9 @@ class ReleaseSmokeTests(unittest.TestCase):
             os.makedirs(os.path.join(temp, "tests"))
             with open(os.path.join(temp, "tests", "test_old.py"), "w", encoding="utf-8") as f:
                 f.write("pass\n")
+            os.makedirs(os.path.join(temp, "scripts", "__pycache__"))
+            with open(os.path.join(temp, "scripts", "__pycache__", "old.pyc"), "wb") as f:
+                f.write(b"")
             skill_path = os.path.join(temp, "skills", "whiplash", "SKILL.md")
             with open(skill_path, "r", encoding="utf-8") as f:
                 text = f.read()

@@ -9,6 +9,8 @@ Usage:
     python3 slop_scan.py --diff change.diff
     python3 slop_scan.py --diff change.diff --text pr_description.md
     git diff origin/main...HEAD | python3 slop_scan.py
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json
@@ -20,7 +22,8 @@ MAX_EVIDENCE = 50
 HUNK_RX = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 DOC_EXTS = {".md", ".mdx", ".rst", ".txt", ".adoc"}
 EMOJI_RX = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
-TRIPLE_RX = re.compile(r"^(?:[rRuU])?(\"\"\"|''')")
+INLINE_CODE_RX = re.compile(r"`[^`]*`")
+STRING_RX = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`')
 
 TRIVIAL_COMMENT_RX = re.compile(
     r"^(?:sets?|set) [A-Za-z_][\w.]* (?:to|=)|"
@@ -59,21 +62,26 @@ EMPTY_TEST_RX = re.compile(
     r"^(?:it|test)\s*\(\s*['\"][^'\"]*['\"]\s*,\s*(?:async\s*)?\(\s*\)\s*=>\s*\{\s*\}\s*\)\s*;?$",
     re.I,
 )
-FILLER_RX = re.compile(
+STRONG_FILLER_RX = re.compile(
     r"\b(?:in today's fast-paced|in the ever-evolving|it'?s worth noting|it is worth noting|"
     r"needless to say|at the end of the day|when it comes to|plays? a (?:vital|crucial|key) role|"
     r"a testament to|look no further|in conclusion|to summarize|delve into|"
     r"navigate the complexities|game[- ]changer|cutting[- ]edge|state[- ]of[- ]the[- ]art|"
-    r"seamless(?:ly)?|robust(?:ly)?|comprehensive(?:ly)?|leverage|streamline|empower|"
-    r"unlock the|elevate|revolutioni[sz]e|meticulous(?:ly)?|intricate|pivotal|crucial|"
-    r"furthermore|moreover|utilize|facilitate|holistic|synerg(?:y|ies|istic)|paradigm|"
-    r"best[- ]in[- ]class|world[- ]class|effortless(?:ly)?|powerful)\b",
+    r"unlock the|revolutioni[sz]e|meticulous(?:ly)?|holistic|synerg(?:y|ies|istic)|"
+    r"paradigm|best[- ]in[- ]class|world[- ]class|effortless(?:ly)?)\b",
+    re.I,
+)
+WEAK_FILLER_RX = re.compile(
+    r"\b(?:seamless(?:ly)?|robust(?:ly)?|comprehensive(?:ly)?|leverage|streamline|empower|"
+    r"elevate|intricate|pivotal|crucial|powerful|furthermore|moreover|utilize|"
+    r"facilitate)\b",
     re.I,
 )
 EXPLICIT_AI_RX = re.compile(
     r"\bas an ai\b|\bi am an ai\b|\bas a (?:large )?language model\b|"
-    r"\bgenerated (?:by|with) (?:an? )?(?:ai|chatgpt|openai|copilot|claude|llm)\b|"
-    r"\b(?:ai|llm)-generated\b|\bchatgpt\b",
+    r"\b(?:generated|written|produced|authored|created) (?:by|with) (?:an? )?"
+    r"(?:ai|chatgpt|openai|copilot|claude|llm)\b|"
+    r"\b(?:ai|llm|chatgpt|claude|copilot)-generated\b",
     re.I,
 )
 ASSISTANT_RX = re.compile(
@@ -91,11 +99,70 @@ NOTE = (
 def _comment_text(stripped):
     if stripped.startswith("<!--"):
         return re.sub(r"\s*-->\s*$", "", stripped[4:]).strip()
-    for prefix in ("//", "/*", "#", "--", "*"):
+    for prefix in ("//", "/*", "#"):
         if stripped.startswith(prefix):
             rest = stripped[len(prefix):].strip()
             return re.sub(r"\s*(?:\*/|-->)\s*$", "", rest).strip()
+    if re.match(r"^--(?:\s|$)", stripped):
+        return stripped[2:].strip()
+    if re.match(r"^\*(?:\s|/|$)", stripped):
+        rest = stripped[1:].strip()
+        return re.sub(r"\s*(?:\*/|-->)\s*$", "", rest).strip()
     return None
+
+
+def _mask_strings(text):
+    return STRING_RX.sub('""', text)
+
+
+def _is_doc_prefix(prefix):
+    return prefix == "" or re.match(r"^[rRuUbBfF]{1,2}$", prefix) is not None
+
+
+def _classify_code_line(stripped, state):
+    """Return (kind, text, new_state) for one added code line."""
+    if state is not None:
+        delim, kind = state
+        pos = stripped.find(delim)
+        if pos >= 0:
+            return kind, stripped[:pos].strip(), None
+        return kind, stripped, state
+    c_text = _comment_text(stripped)
+    if c_text is not None:
+        return "comment", c_text, None
+    i = 0
+    n = len(stripped)
+    while i < n:
+        if stripped[i] == "#" or stripped.startswith("//", i) or stripped.startswith("/*", i):
+            break
+        ch = stripped[i]
+        if ch in ("'", '"'):
+            delim = ch * 3
+            if stripped.startswith(delim, i):
+                prefix = stripped[:i].strip()
+                rest = stripped[i + 3:]
+                close = rest.find(delim)
+                if close >= 0:
+                    if _is_doc_prefix(prefix):
+                        return "doc", rest[:close].strip(), None
+                    return "string", "", None
+                if _is_doc_prefix(prefix):
+                    if not rest.strip():
+                        return "other", "", None
+                    return "doc", rest.strip(), (delim, "doc")
+                return "string", "", (delim, "string")
+            j = i + 1
+            while j < n:
+                if stripped[j] == "\\":
+                    j += 2
+                    continue
+                if stripped[j] == ch:
+                    break
+                j += 1
+            i = j + 1
+            continue
+        i += 1
+    return "code", _mask_strings(stripped), None
 
 
 def parse_diff(text):
@@ -189,17 +256,17 @@ class Scanner(object):
         self.add("author", file_path, line, author_rule, weight, excerpt)
 
     def scan_prose(self, file_path, line, text):
-        explicit = EXPLICIT_AI_RX.search(text)
+        clean = INLINE_CODE_RX.sub(" ", text)
+        explicit = EXPLICIT_AI_RX.search(clean)
         if explicit:
             self.add("author", file_path, line, "explicit_ai_reference", 3, text)
-        if ASSISTANT_RX.search(text):
+        if ASSISTANT_RX.search(clean):
             self.add("author", file_path, line, "assistant_phrasing", 1, text)
-        filler = FILLER_RX.search(text)
-        if filler:
+        if STRONG_FILLER_RX.search(clean) or len(WEAK_FILLER_RX.findall(clean)) >= 2:
             self.add_both(file_path, line, "filler_prose", "llm_prose_tics", 1, text)
-        if EMOJI_RX.search(text):
+        if EMOJI_RX.search(clean):
             self.add_both(file_path, line, "emoji_decoration", "emoji_in_prose", 1, text)
-        if STUB_RX.search(text) and re.search(r"(?:YOUR CODE HERE|lorem ipsum|placeholder text|insert\s+.{0,30}\s+here)", text, re.I):
+        if STUB_RX.search(clean) and re.search(r"(?:YOUR CODE HERE|lorem ipsum|placeholder text|insert\s+.{0,30}\s+here)", clean, re.I):
             self.add("slop", file_path, line, "placeholder_stub", 2, text)
             self.add("author", file_path, line, "boilerplate_placeholder", 1, text)
 
@@ -228,9 +295,8 @@ def scan_diff(diff_text, text_blocks=None):
     files, entries = parse_diff(diff_text)
     scanner = Scanner()
     counts = {}
-    docstring_state = {}
 
-    # Group added entries by file while preserving order for docstring tracking.
+    # Group added entries by file while preserving order for string-state tracking.
     by_file = {}
     file_order = []
     for path, line, text in entries:
@@ -242,51 +308,32 @@ def scan_diff(diff_text, text_blocks=None):
     for path in file_order:
         is_doc = _is_doc_path(path)
         counts[path] = {"comments": 0, "code": 0, "first_comment": None}
-        delim = docstring_state.get(path)
+        state = None
         file_entries = by_file[path]
         for idx, (line, raw) in enumerate(file_entries):
             stripped = raw.strip()
             if not stripped:
                 continue
-            c_text = None
-            in_docstring_line = False
-            if not is_doc:
-                if delim:
-                    in_docstring_line = True
-                    c_text = stripped
-                    if delim in stripped:
-                        c_text = stripped.replace(delim, "").strip()
-                        delim = None
-                else:
-                    m = TRIPLE_RX.match(stripped)
-                    if m:
-                        delim_candidate = m.group(1)
-                        rest = stripped[m.end():]
-                        in_docstring_line = True
-                        if delim_candidate in rest:
-                            c_text = rest.split(delim_candidate, 1)[0].strip()
-                        else:
-                            c_text = rest.strip()
-                            delim = delim_candidate
-                    else:
-                        c_text = _comment_text(stripped)
             if is_doc:
                 scanner.scan_prose(path, line, stripped)
                 continue
-            if in_docstring_line or c_text is not None:
+            kind, c_text, state = _classify_code_line(stripped, state)
+            if kind in ("comment", "doc"):
                 counts[path]["comments"] += 1
                 if counts[path]["first_comment"] is None:
                     counts[path]["first_comment"] = line
-                scanner.scan_comment(path, line, c_text or "")
+                scanner.scan_comment(path, line, c_text)
                 continue
             counts[path]["code"] += 1
-            if UNFINISHED_RX.search(stripped):
+            if kind in ("string", "other"):
+                continue
+            if UNFINISHED_RX.search(c_text):
                 scanner.add("slop", path, line, "unfinished_marker", 1, stripped)
-            if STUB_RX.search(stripped):
+            if STUB_RX.search(c_text):
                 scanner.add("slop", path, line, "placeholder_stub", 2, stripped)
-            if TEST_THEATER_RX.search(stripped):
+            if TEST_THEATER_RX.search(c_text):
                 scanner.add("slop", path, line, "test_theater", 2, stripped)
-            if EMPTY_TEST_RX.search(stripped):
+            if EMPTY_TEST_RX.search(c_text):
                 scanner.add("slop", path, line, "empty_test", 2, stripped)
             if re.match(r"^def\s+test_\w*\s*\([^)]*\)\s*(?:->[^:]+)?:\s*$", stripped):
                 if idx + 1 < len(file_entries):
@@ -294,7 +341,6 @@ def scan_diff(diff_text, text_blocks=None):
                     if next_line == line + 1 and next_raw.strip() in ("pass", "..."):
                         scanner.add("slop", path, line, "empty_test", 2,
                                     stripped + " " + next_raw.strip())
-        docstring_state[path] = delim
 
     for path in file_order:
         c = counts[path]

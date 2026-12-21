@@ -10,6 +10,8 @@ Usage:
     python3 triage.py --diff change.diff   # read a diff file ("-" for stdin)
     python3 triage.py --max-lenses 6
     python3 triage.py --no-ticket          # omit conditional requirements lens
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json
@@ -98,7 +100,8 @@ P = {
     ),
     "auth_guard": re.compile(
         r"@\s*(?:admin_required|login_required|permission_required|requires?_auth|roles?_required|auth_required|authorize)\b|"
-        r"\b(?:require_admin|check_permission|verify_token|ensure_auth)\s*\(",
+        r"\b(?:require_admin|check_permission|verify_token|ensure_auth)\s*\(|"
+        r"\bpermission_classes\s*=|\b(?:AllowAny|IsAdminUser|IsAuthenticated)\b",
         I,
     ),
     "rate_limit": re.compile(
@@ -111,6 +114,11 @@ P = {
     ),
     "workflow_inj": re.compile(
         r"\bpull_request_target\b|\$\{\{\s*github\.event\.[^}]*\}\}",
+        I,
+    ),
+    "infra_exposure": re.compile(
+        r"\bprivileged\s*:\s*true\b|\b(?:hostNetwork|hostPID|hostIPC)\s*:\s*true\b|"
+        r"\bhostPath\s*:|\b0\.0\.0\.0/0\b",
         I,
     ),
     "remote_exec": re.compile(
@@ -603,6 +611,9 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
                 if _has_hardcoded_secret(dl.text, c.path):
                     s.add("security", "possible hardcoded secret in config (" + c.path + ")", 2)
                     _record_risk(risk_map, seen, c.path, dl.context, dl.lineno, "added", "security")
+                if P["infra_exposure"].search(dl.text):
+                    s.add("security", "risky infrastructure exposure setting (" + c.path + ")", 2)
+                    _record_risk(risk_map, seen, c.path, dl.context, dl.lineno, "added", "security")
 
     for key, why, w, incl_rm in [
         ("creds", "handles credentials or secrets", 1, True),
@@ -808,6 +819,7 @@ def main(argv=None):
     ap.add_argument("--diff", help="read a unified diff from this file, or '-' for stdin")
     ap.add_argument("--max-lenses", type=int, default=DEFAULT_MAX_LENSES)
     ap.add_argument("--lens", choices=LENS_ORDER, help="focused mode: select only this lens")
+    ap.add_argument("--peer", action="store_true", help="peer PR review: read-only, fixes none")
     ticket_group = ap.add_mutually_exclusive_group()
     ticket_group.add_argument("--has-ticket", action="store_true", help="ticket text is present; include requirements lens")
     ticket_group.add_argument("--no-ticket", action="store_true", help="no ticket text; omit requirements lens")
@@ -838,6 +850,9 @@ def main(argv=None):
         text = r.stdout
 
     result = analyze(text, args.max_lenses, has_ticket=has_ticket, name_status_records=name_status_records, focused_lens=args.lens)
+    if args.peer:
+        result["review_mode"] = "peer"
+        result["fixes"] = "none"
     if base:
         result["base"] = base
     print(json.dumps(result, indent=2))

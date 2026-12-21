@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+- **Release smoke check:** `.github/workflows/release-smoke.yml` and `.github/scripts/check_release.py` validate the installable `main` tree on Python 3.8, 3.11, and 3.13 without dev-only files; the release steps retain only those two `.github` files.
+- **Slop scanner calibration:** common engineering words now need to cluster on one line, inline code spans and string literals are ignored, triple-quoted fixtures no longer inflate comment density or trigger code rules, and bare tool mentions no longer count as explicit AI self-reference.
+- **Install and invocation:** Quoted the SKILL.md description so YAML-based installers parse it, made OpenCode slash commands load the skill explicitly, corrected the `commands/` install path, and documented focused-lens requests for harnesses without slash commands.
+- **Platform notes:** Documented `python` as the Windows launcher alongside `python3` examples.
+- **Failure capture:** `evals/templates/failure-capture.md` records harness, model, diff, expected finding, and actual output; `evals/new_case.py --capture <file>` validates the diff and writes a new eval case folder with provenance.
+- **Stack packs:** `repo_profile.py` now returns `stack_packs` (`terraform`, `react`, `django`, `kubernetes`), the protocol loads only matching `stacks/<id>.md` files, the inline adapter bundles them, and each pack has an eval case verified against profile detection. Triage now selects `security` for permission-class changes and risky infrastructure settings, and eval fixture copies normalize line endings on Windows.
+- **Evidence verifier:** `check_report.py --root <repo> --diff <diff-file>` now checks each `Not fixed` and `Suspicious content` `file:line` and quoted snippet against the working tree or diff post-image, and rejects paths in `Fixed in this PR` that are not in the diff.
+- **Read-only peer PR mode:** `triage.py --peer --diff <file>` marks peer reviews read-only with `fixes: none`, `check_report.py --peer` rejects fix claims, and the protocol documents fetching a foreign PR diff with `gh pr diff` without checking out the branch.
+
 ## 0.3.0
 - **Focused lens persona (Phase 1):** Added `triage.py --lens <lens>` and `triage.py --mode focused`, focused `/whiplash-<lens>` slash commands for all ten lenses, severity floors, silent-omission rescan, and a balanced hunk `risk_map`.
 - **Actionable private report (Phase 2):** Added `Verdict` (`READY`, `READY WITH NOTES`, `BLOCKED`), a recorded `Verification` command/result, and a `recommended:` option on every unfixed finding.

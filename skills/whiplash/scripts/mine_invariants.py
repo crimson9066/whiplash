@@ -10,6 +10,8 @@ Usage:
     python3 mine_invariants.py                      # writes .whiplash/invariants.local.md
     python3 mine_invariants.py --stdout             # preview only
     python3 mine_invariants.py --since 2026-01-01 --max-commits 500 --limit 15
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import os

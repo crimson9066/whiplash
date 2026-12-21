@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Read-only repo profile: detect stack, verification commands, and risk files.
+"""Read-only repo profile: detect stack, stack packs, verification commands, and risk files.
 
 Standard library only, deterministic, never executes project commands.
 
 Usage:
     python3 repo_profile.py
     python3 repo_profile.py --repo /path/to/repo
+
+On Windows, use `python` instead of `python3`.
 """
 import argparse
 import json
@@ -56,6 +58,10 @@ MAKE_TARGETS = {
     "migrate": ("migrate", "db-migrate", "migrate-db"),
     "deploy": ("deploy",),
 }
+REACT_DEPS = {"react", "react-dom", "next", "@remix-run/react"}
+K8S_MARKER_FILES = {"Chart.yaml", "kustomization.yaml", "kustomization.yml"}
+K8S_API_RE = re.compile(r"(?m)^\s*apiVersion\s*:")
+K8S_KIND_RE = re.compile(r"(?m)^\s*kind\s*:")
 
 
 def list_files(repo):
@@ -111,6 +117,83 @@ def detect_stack(files):
         if matches:
             stacks.append({"name": name, "evidence": matches[:5]})
     return stacks
+
+
+def _package_has_react(repo, files):
+    manifests = [
+        f for f in files
+        if f == "package.json" or f.endswith("/package.json")
+    ]
+    manifests.sort(key=lambda p: (p.count("/"), p))
+    for rel in manifests[:20]:
+        try:
+            pkg = json.loads(read_text(repo, rel) or "{}")
+        except ValueError:
+            continue
+        if not isinstance(pkg, dict):
+            continue
+        deps = set()
+        for key in ("dependencies", "devDependencies", "peerDependencies"):
+            value = pkg.get(key)
+            if isinstance(value, dict):
+                deps.update(value.keys())
+        if deps & REACT_DEPS:
+            return True
+    return any(f.lower().endswith(".jsx") for f in files)
+
+
+def _uses_django(repo, files):
+    if any(os.path.basename(f) == "manage.py" for f in files):
+        return True
+    manifests = [
+        f for f in files
+        if f in ("pyproject.toml", "setup.py", "setup.cfg", "Pipfile")
+        or re.search(r"(^|/)requirements[^/]*\.txt$", f, re.I)
+    ]
+    for rel in manifests[:40]:
+        if "django" in read_text(repo, rel).lower():
+            return True
+    checked = 0
+    for rel in files:
+        if not rel.endswith(".py"):
+            continue
+        checked += 1
+        if checked > 200:
+            break
+        body = read_text(repo, rel, max_bytes=65536)
+        if re.search(r"(?m)^\s*(?:from\s+django(?:\.|\s)|import\s+django(?:\s|$|\.))", body):
+            return True
+    return False
+
+
+def _has_k8s_manifests(repo, files):
+    if any(os.path.basename(f) in K8S_MARKER_FILES for f in files):
+        return True
+    checked = 0
+    for rel in files:
+        if not rel.lower().endswith((".yaml", ".yml")):
+            continue
+        checked += 1
+        if checked > 300:
+            break
+        body = read_text(repo, rel, max_bytes=65536)
+        if K8S_API_RE.search(body) and K8S_KIND_RE.search(body):
+            return True
+    return False
+
+
+def detect_stack_packs(repo, files, stacks):
+    names = {s["name"] for s in stacks}
+    packs = []
+    if "terraform" in names:
+        packs.append("terraform")
+    if "node" in names and _package_has_react(repo, files):
+        packs.append("react")
+    if "python" in names and _uses_django(repo, files):
+        packs.append("django")
+    if _has_k8s_manifests(repo, files):
+        packs.append("kubernetes")
+    return sorted(packs)
 
 
 def detect_package_manager(file_set):
@@ -258,9 +341,11 @@ def profile_repo(repo):
     rust_commands(repo, files, commands)
     terraform_commands(repo, files, commands)
     make_commands(repo, files, commands)
+    stacks = detect_stack(files)
     return {
         "repo": os.path.basename(os.path.abspath(repo)),
-        "stacks": detect_stack(files),
+        "stacks": stacks,
+        "stack_packs": detect_stack_packs(repo, files, stacks),
         "package_manager": package_manager,
         "commands": commands,
         "files": {

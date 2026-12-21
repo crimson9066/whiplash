@@ -138,6 +138,28 @@ class MineInvariantsTests(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0)
             self.assertFalse(os.path.exists(outside))
 
+    def test_warns_when_local_invariants_not_gitignored(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = os.path.join(temp, "repo")
+            build_synthetic_repo(repo)
+            proc = run_miner(repo)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("not gitignored", proc.stderr)
+
+    def test_gitignored_local_invariants_are_quiet_and_tracked_ones_warn(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = os.path.join(temp, "repo")
+            build_synthetic_repo(repo)
+            commit_file(repo, ".gitignore", ".whiplash/invariants.local.md\n", "Ignore private repo invariants")
+            proc = run_miner(repo)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stderr, "")
+            self.assertTrue(os.path.isfile(os.path.join(repo, ".whiplash", "invariants.local.md")))
+            git(repo, "add", "-f", ".whiplash/invariants.local.md")
+            proc_tracked = run_miner(repo)
+            self.assertEqual(proc_tracked.returncode, 0, proc_tracked.stderr)
+            self.assertIn("tracked by git", proc_tracked.stderr)
+
     def test_repo_memory_passes_validator(self):
         proc = subprocess.run(
             [sys.executable, VALIDATE],

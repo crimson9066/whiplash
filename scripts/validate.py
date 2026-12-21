@@ -65,6 +65,10 @@ REQUIRED_RULES = [
      "output-and-visibility.md is missing the mechanical report check"),
     ("skills/whiplash/scripts/check_report.py", r"PUBLIC_SECURITY_RE",
      "check_report.py is missing its public-text security leak check"),
+    ("skills/whiplash/references/repo-memory.md", r"git check-ignore",
+     "repo-memory.md is missing the git check-ignore safeguard"),
+    (".gitignore", r"(?m)^\.whiplash/invariants\.local\.md\s*$",
+     ".gitignore is missing .whiplash/invariants.local.md"),
 ]
 DENYLIST = ("Task tool", "subagent_type", "Bash(", "mcp__", "functions.")
 CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")

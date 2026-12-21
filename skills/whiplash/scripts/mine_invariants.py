@@ -294,6 +294,21 @@ def validate_output_path(repo_root, out_path):
     return resolved
 
 
+def exposure_warnings(repo_root, out_path):
+    """Return warnings when the output file is tracked or not gitignored."""
+    rel = os.path.relpath(out_path, repo_root).replace(os.sep, "/")
+    warnings = []
+    ignored = git_run(repo_root, "check-ignore", "-q", "--", rel).returncode == 0
+    tracked = git_run(repo_root, "ls-files", "--error-unmatch", "--", rel).returncode == 0
+    if tracked:
+        warnings.append("%s is tracked by git; committing it could expose private invariants" % rel)
+    elif not ignored:
+        warnings.append(
+            "%s is not gitignored; add it to .gitignore before committing so private invariants stay local" % rel
+        )
+    return warnings
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Draft NEEDS-REVIEW repo invariants from git history")
     ap.add_argument("--repo", default=".", help="Path inside target git repository")
@@ -323,6 +338,8 @@ def main(argv=None):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(doc)
+    for warning in exposure_warnings(repo_root, out_path):
+        sys.stderr.write("warning: " + warning + "\n")
     print("Wrote %d candidate invariant(s) (NEEDS-REVIEW) to %s" % (len(entries), out_path))
     return 0
 

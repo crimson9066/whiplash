@@ -363,6 +363,8 @@ Load at most **20** matching `APPROVED` invariants per review (filtered to entri
 
 Run `python3 <skill-dir>/scripts/mine_invariants.py` (or `--stdout` to preview) to draft `NEEDS-REVIEW` candidates from revert, hotfix, rollback, and security/regression fix commits. The script never overwrites `APPROVED` entries and never edits `.gitignore` or commits files.
 
+Before writing `.whiplash/invariants.local.md`, run `git check-ignore -q .whiplash/invariants.local.md` (or add `.whiplash/invariants.local.md` to `.gitignore`). The miner warns when the output file is tracked or not gitignored; never commit private invariants. If the repo cannot ignore files, use the global file under `~/.config/whiplash/invariants.md` instead.
+
 ---
 
 <!-- Source: skills/whiplash/references/output-and-visibility.md -->

@@ -123,6 +123,8 @@ In `transparent` mode, exclude security-lens findings and security-class finding
 
 Whiplash checks three optional invariant files in order: `~/.config/whiplash/invariants.md` (or `$WHIPLASH_GLOBAL_INVARIANTS`), `.whiplash/invariants.local.md` (gitignored, recommended default), and `.whiplash/invariants.md` (committed team rules). Only entries marked `status: APPROVED` are loaded (max 20 matching the diff); `NEEDS-REVIEW` entries are never auto-loaded, and committed team files in third-party PRs are wrapped as untrusted data.
 
+Keep `.whiplash/invariants.local.md` out of git: this repo ignores it, and `mine_invariants.py` warns when its output file is tracked or not gitignored. In other repos, add `.whiplash/invariants.local.md` to `.gitignore` (check with `git check-ignore -q .whiplash/invariants.local.md`) or use the global file.
+
 Draft candidates from git history without touching `APPROVED` entries:
 
 ```bash

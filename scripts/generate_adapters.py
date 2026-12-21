@@ -23,6 +23,7 @@ REF_ORDER = (
     "negative-space.md",
     "signal-filter.md",
     "repo-memory.md",
+    "slop-detection.md",
     "output-and-visibility.md",
 )
 

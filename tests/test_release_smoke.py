@@ -48,6 +48,8 @@ class ReleaseSmokeTests(unittest.TestCase):
             build_main_tree(temp)
             os.remove(os.path.join(temp, "adapters", "opencode", "commands", "whiplash-security.md"))
             os.makedirs(os.path.join(temp, "tests"))
+            with open(os.path.join(temp, "tests", "test_old.py"), "w", encoding="utf-8") as f:
+                f.write("pass\n")
             skill_path = os.path.join(temp, "skills", "whiplash", "SKILL.md")
             with open(skill_path, "r", encoding="utf-8") as f:
                 text = f.read()

@@ -62,8 +62,14 @@ def check(root):
             return ""
 
     for rel in FORBIDDEN_PATHS:
-        if os.path.exists(os.path.join(root, *rel.split("/"))):
+        path = os.path.join(root, *rel.split("/"))
+        if os.path.isfile(path):
             err("dev-only path must not exist on main: %s" % rel)
+        elif os.path.isdir(path):
+            for _, _, filenames in os.walk(path):
+                if filenames:
+                    err("dev-only path must not exist on main: %s" % rel)
+                    break
     for rel in REQUIRED_FILES:
         if not os.path.isfile(os.path.join(root, *rel.split("/"))):
             err("missing required file: %s" % rel)

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Slop scanner calibration:** common engineering words now need to cluster on one line, inline code spans and string literals are ignored, triple-quoted fixtures no longer inflate comment density or trigger code rules, and bare tool mentions no longer count as explicit AI self-reference.
 - **Install and invocation:** Quoted the SKILL.md description so YAML-based installers parse it, made OpenCode slash commands load the skill explicitly, corrected the `commands/` install path, and documented focused-lens requests for harnesses without slash commands.
 - **Platform notes:** Documented `python` as the Windows launcher alongside `python3` examples.
 - **Failure capture:** `evals/templates/failure-capture.md` records harness, model, diff, expected finding, and actual output; `evals/new_case.py --capture <file>` validates the diff and writes a new eval case folder with provenance.

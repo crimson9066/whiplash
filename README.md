@@ -163,7 +163,7 @@ python3 skills/whiplash/scripts/slop_scan.py --diff change.diff
 python3 skills/whiplash/scripts/slop_scan.py --diff change.diff --text pr-description.md
 ```
 
-It returns two heuristic blocks: `slop_signal` (filler prose, redundant comments, placeholders, test theater, comment-heavy files) and `authorship_signal` (explicit AI references, assistant phrasing, LLM prose tics, generic docs, boilerplate). Neither proves AI authorship, and a low score does not prove a human wrote the code. Report these signals only in the private report section `Slop / authorship signals (heuristic, private)`, never in public PR text, commits, commit messages, or tickets. On a peer PR, scan and report privately to the user only; change nothing. Details are in `skills/whiplash/references/slop-detection.md`.
+It returns two heuristic blocks: `slop_signal` (filler prose, redundant comments, placeholders, test theater, comment-heavy files) and `authorship_signal` (explicit AI references, assistant phrasing, LLM prose tics, generic docs, boilerplate). Calibration favors precision: strong filler phrases flag alone, weaker marketing words need two in one line, and inline code examples and string literals are ignored. Neither proves AI authorship, and a low score does not prove a human wrote the code. Report these signals only in the private report section `Slop / authorship signals (heuristic, private)`, never in public PR text, commits, commit messages, or tickets. On a peer PR, scan and report privately to the user only; change nothing. Details are in `skills/whiplash/references/slop-detection.md`.
 
 ### Capability tiers and proof levels
 

@@ -150,6 +150,68 @@ class SlopScanTests(unittest.TestCase):
         self.assertIn("filler_prose", slop_rules)
         self.assertIn("placeholder_stub", slop_rules)
 
+    def test_clean_engineering_prose_is_not_flagged(self):
+        diff = added_diff("app/handler.py", [
+            "def retry(fn, attempts=3):",
+            "    for attempt in range(attempts):",
+            "        try:",
+            "            return fn()",
+            "        except TimeoutError:",
+            "            if attempt == attempts - 1:",
+            "                raise",
+        ])
+        text = (
+            "Add robust retry handling for webhook delivery.\n"
+            "Comprehensive tests cover timeout and 429 responses.\n"
+            "This change can facilitate retries without blocking request threads.\n"
+            "It also updates ChatGPT integration docs for the new endpoint.\n"
+            "Ban phrases like `\"it's worth noting\"` and `robust` in review text.\n"
+        )
+        data = json.loads(run_scan(diff, {"pr.md": text}).stdout)
+        self.assertEqual(data["slop_signal"]["score"], 0, data["slop_signal"])
+        self.assertEqual(data["authorship_signal"]["score"], 0, data["authorship_signal"])
+
+        explicit = json.loads(run_scan(diff, {"pr.md": "Generated with ChatGPT.\n"}).stdout)
+        self.assertIn("explicit_ai_reference", rules_of(explicit, "authorship_signal"))
+
+    def test_filler_words_require_a_cluster(self):
+        diff = added_diff("app/clean.py", ["def f():", "    return 1"])
+        quiet = "Use a robust parser.\nAdd comprehensive checks.\n"
+        data = json.loads(run_scan(diff, {"pr.md": quiet}).stdout)
+        self.assertEqual(data["slop_signal"]["score"], 0, data["slop_signal"])
+
+        clustered = "We deliver a robust, comprehensive, and seamless workflow.\n"
+        data = json.loads(run_scan(diff, {"pr.md": clustered}).stdout)
+        self.assertIn("filler_prose", rules_of(data, "slop_signal"))
+
+    def test_string_fixtures_are_not_scanned_as_code_or_comments(self):
+        diff = added_diff("tests/test_fixtures.py", [
+            'FIXTURE = """',
+            "diff --git a/app.py b/app.py",
+            "--- a/app.py",
+            "+++ b/app.py",
+            "+# TODO not a real marker",
+            "+    assert True",
+            "+    raise NotImplementedError",
+            '"""',
+            'marker = "# TODO: inside a string literal"',
+            'call("assert True")',
+            "def load_fixture():",
+            "    return FIXTURE",
+            "def test_loads_fixture():",
+            "    assert load_fixture()",
+        ])
+        data = json.loads(run_scan(diff).stdout)
+        self.assertEqual(data["slop_signal"]["score"], 0, data["slop_signal"])
+        self.assertEqual(data["authorship_signal"]["score"], 0, data["authorship_signal"])
+
+    def test_scanner_source_is_not_flagged(self):
+        with open(SCRIPT, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        data = json.loads(run_scan(added_diff("skills/whiplash/scripts/slop_scan.py", lines)).stdout)
+        self.assertEqual(data["slop_signal"]["score"], 0, data["slop_signal"])
+        self.assertEqual(data["authorship_signal"]["score"], 0, data["authorship_signal"])
+
     def test_line_numbers_skip_removed_lines_and_markdown_prose(self):
         diff = (
             "diff --git a/app.py b/app.py\n"

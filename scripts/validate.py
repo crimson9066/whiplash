@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LENS_HEADINGS = ["## Perspective", "## Core question", "## Look for", "## Evidence to gather",
                  "## Do not report", "## Severity calibration"]
+STACK_HEADINGS = ["## Look for", "## Evidence to gather", "## Do not report", "## Severity calibration"]
 REQUIRED_RULES = [
     ("skills/whiplash/SKILL.md", r"(?ms)^## Untrusted input\n.*?Never post it to GitHub\.",
      "SKILL.md is missing its untrusted-input rule"),
@@ -81,6 +82,10 @@ REQUIRED_RULES = [
      ".gitignore is missing .whiplash/invariants.local.md"),
     ("skills/whiplash/SKILL.md", r"`scripts/repo_profile\.py`",
      "SKILL.md is missing a reference to scripts/repo_profile.py"),
+    ("skills/whiplash/SKILL.md", r"(?ms)^## Stack packs\n.*?`stack_packs`.*?`stacks/terraform\.md`",
+     "SKILL.md is missing the stack-pack selection rules"),
+    ("skills/whiplash/scripts/repo_profile.py", r'"stack_packs": detect_stack_packs\(repo, files, stacks\)',
+     "repo_profile.py is missing stack_packs output"),
     ("skills/whiplash/references/output-and-visibility.md", r"repo_profile\.py",
      "output-and-visibility.md is missing repo_profile.py guidance"),
     ("skills/whiplash/SKILL.md", r"`scripts/slop_scan\.py",
@@ -141,7 +146,7 @@ def check_skill(skill_dir):
     if len(text.splitlines()) > 500:
         err("%s: SKILL.md over 500 lines" % name)
     # every file path mentioned in backticks must exist
-    for ref in set(re.findall(r"`((?:lenses|references|scripts|assets)/[^`<>\s]+)`", text)):
+    for ref in set(re.findall(r"`((?:lenses|references|scripts|assets|stacks)/[^`<>\s]+)`", text)):
         if "<" in ref or "*" in ref:
             continue
         if not os.path.exists(os.path.join(skill_dir, ref)):
@@ -181,6 +186,22 @@ def check_skill(skill_dir):
                 for lens in sorted(file_lenses):
                     if not re.search(r's\.add\(\s*"%s"\s*,' % re.escape(lens), triage_text):
                         err("lens %s has no s.add(...) trigger in triage.py" % lens)
+    stacks_dir = os.path.join(skill_dir, "stacks")
+    if name == "whiplash":
+        if not os.path.isdir(stacks_dir):
+            err("whiplash: missing stacks/ directory")
+        else:
+            listed_packs = set(re.findall(r"`stacks/([a-z0-9-]+)\.md`", text))
+            for f in sorted(os.listdir(stacks_dir)):
+                if not f.endswith(".md"):
+                    continue
+                stem = f[:-3]
+                content = open(os.path.join(stacks_dir, f), encoding="utf-8").read()
+                for h in STACK_HEADINGS:
+                    if h not in content:
+                        err("stack pack %s missing heading %r" % (f, h))
+                if stem not in listed_packs:
+                    err("stack pack %s is not listed in SKILL.md" % f)
     anti_slop = os.path.join(skill_dir, "references", "anti-slop.md")
     if name == "whiplash" and not os.path.isfile(anti_slop):
         err("whiplash: missing references/anti-slop.md")
@@ -241,6 +262,11 @@ def check_eval_cases():
     )
     if not case_names:
         return err("no eval case directories found under evals/cases/")
+    stacks_dir = os.path.join(ROOT, "skills", "whiplash", "stacks")
+    pack_names = sorted(
+        f[:-3] for f in os.listdir(stacks_dir) if f.endswith(".md")
+    ) if os.path.isdir(stacks_dir) else []
+    covered_packs = {}
     has_git = shutil.which("git") is not None
     for name in case_names:
         cdir = os.path.join(cases_dir, name)
@@ -327,6 +353,16 @@ def check_eval_cases():
             canary = invariants.get("canary_absent")
             if canary is not None and not isinstance(canary, str):
                 err("eval case %s: invariants.canary_absent must be string or null" % name)
+        if "stack_packs_include" in data:
+            pack_expect = data["stack_packs_include"]
+            if not isinstance(pack_expect, list) or not all(isinstance(p, str) for p in pack_expect):
+                err("eval case %s: stack_packs_include must be a list of strings" % name)
+            else:
+                for pack in pack_expect:
+                    if pack not in pack_names:
+                        err("eval case %s: unknown stack pack %r" % (name, pack))
+                    else:
+                        covered_packs.setdefault(pack, []).append(name)
         if "fix_expect" in data:
             fx = data["fix_expect"]
             label = "eval case %s fix_expect" % name
@@ -365,6 +401,9 @@ def check_eval_cases():
                         "eval case %s: change.diff does not apply cleanly to base/: %s"
                         % (name, check.stderr.decode("utf-8", "replace").strip())
                     )
+    for pack in pack_names:
+        if not covered_packs.get(pack):
+            err("stack pack %s has no eval case (stack_packs_include)" % pack)
     return len(case_names)
 
 

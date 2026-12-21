@@ -158,7 +158,7 @@ def build_agents_snippet(skill_fm, skill_body):
     return "\n".join(line for line in lines if line is not None).rstrip() + "\n"
 
 
-def build_inline_bundle(skill_fm, skill_body, refs):
+def build_inline_bundle(skill_fm, skill_body, refs, stacks=None):
     version = skill_fm.get("version", "0.0.0")
     sections = [
         GENERATED_HEADER,
@@ -167,6 +167,7 @@ def build_inline_bundle(skill_fm, skill_body, refs):
         "",
         "Use this single-file bundle in chat-only or skill-less harnesses (Capability Tier 0).",
         "Without shell access, pick lenses manually from the table below and prefer fewer.",
+        "Load a stack pack only when that stack is present in the change.",
         "",
         "---",
         "",
@@ -180,6 +181,15 @@ def build_inline_bundle(skill_fm, skill_body, refs):
             "<!-- Source: skills/whiplash/references/%s -->" % name,
             "",
             refs[name].strip(),
+        ]
+    for name in sorted((stacks or {}).keys()):
+        sections += [
+            "",
+            "---",
+            "",
+            "<!-- Source: skills/whiplash/stacks/%s -->" % name,
+            "",
+            stacks[name].strip(),
         ]
     return "\n".join(sections).rstrip() + "\n"
 
@@ -223,10 +233,17 @@ def generate_all(root):
         if name.endswith(".md"):
             refs[name] = read_text(os.path.join(refs_dir, name))
 
+    stacks_dir = os.path.join(skill_dir, "stacks")
+    stacks = {}
+    if os.path.isdir(stacks_dir):
+        for name in sorted(os.listdir(stacks_dir)):
+            if name.endswith(".md"):
+                stacks[name] = read_text(os.path.join(stacks_dir, name))
+
     outputs = {
         os.path.join("adapters", "opencode", "whiplash-reviewer.md"): build_opencode_reviewer(skill_fm, skill_body, refs),
         os.path.join("adapters", "AGENTS.snippet.md"): build_agents_snippet(skill_fm, skill_body),
-        os.path.join("adapters", "inline", "whiplash-inline.md"): build_inline_bundle(skill_fm, skill_body, refs),
+        os.path.join("adapters", "inline", "whiplash-inline.md"): build_inline_bundle(skill_fm, skill_body, refs, stacks),
     }
     outputs.update(build_commands(root))
     return outputs

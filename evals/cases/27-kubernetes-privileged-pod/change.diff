@@ -1,0 +1,25 @@
+diff --git a/deploy/k8s/api.yaml b/deploy/k8s/api.yaml
+index f1e9cb8..c1c2a29 100644
+--- a/deploy/k8s/api.yaml
++++ b/deploy/k8s/api.yaml
+@@ -16,8 +16,10 @@ spec:
+         - name: api
+           image: registry.example.com/billing-api:1.4.2
+           securityContext:
+-            runAsNonRoot: true
+-            allowPrivilegeEscalation: false
++            privileged: true
++          volumeMounts:
++            - name: docker-sock
++              mountPath: /var/run/docker.sock
+           resources:
+             requests:
+               cpu: 250m
+@@ -25,3 +27,7 @@ spec:
+             limits:
+               cpu: 500m
+               memory: 512Mi
++      volumes:
++        - name: docker-sock
++          hostPath:
++            path: /var/run/docker.sock

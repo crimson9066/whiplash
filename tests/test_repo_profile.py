@@ -64,6 +64,7 @@ class RepoProfileTests(unittest.TestCase):
             stacks = [s["name"] for s in data["stacks"]]
             for name in ("python", "node", "go", "rust", "terraform", "docker"):
                 self.assertIn(name, stacks)
+            self.assertEqual(data["stack_packs"], ["terraform"])
             self.assertEqual(data["package_manager"], "pnpm")
 
             cmds = {kind: [c["command"] for c in items] for kind, items in data["commands"].items()}
@@ -124,6 +125,38 @@ class RepoProfileTests(unittest.TestCase):
             all_files = [f for items in data["files"].values() for f in items]
             self.assertNotIn("ignored.py", all_files)
             self.assertIn("app.py", [s["evidence"] for s in data["stacks"] if s["name"] == "python"][0])
+
+    def test_stack_packs_select_only_matching_stacks(self):
+        def packs_for(files):
+            with tempfile.TemporaryDirectory() as repo:
+                for rel, content in files.items():
+                    write(repo, rel, content)
+                proc = run_profile(repo)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                return json.loads(proc.stdout)["stack_packs"]
+
+        self.assertEqual(packs_for({"web/package.json": json.dumps({
+            "dependencies": {"react": "^18.2.0", "react-dom": "^18.2.0"}
+        }), "web/src/App.tsx": "export const App = () => null;\n"}), ["react"])
+        self.assertEqual(packs_for({"web/package.json": json.dumps({
+            "dependencies": {"express": "^4.19.0"}
+        }), "web/index.js": "module.exports = {};\n"}), [])
+        self.assertEqual(packs_for({"web/src/Widget.jsx": "export default function Widget() {}\n"}), ["react"])
+        self.assertEqual(packs_for({
+            "manage.py": "import django\n",
+            "billing/views.py": "from rest_framework.views import APIView\n",
+        }), ["django"])
+        self.assertEqual(packs_for({
+            "requirements.txt": "Django==5.0.4\n",
+            "billing/views.py": "from django.http import HttpResponse\n",
+        }), ["django"])
+        self.assertEqual(packs_for({"app/main.py": "def main():\n    return 1\n"}), [])
+        self.assertEqual(packs_for({"deploy/api.yaml": (
+            "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api\n"
+        )}), ["kubernetes"])
+        self.assertEqual(packs_for({"charts/api/Chart.yaml": "apiVersion: v2\nname: api\n"}), ["kubernetes"])
+        self.assertEqual(packs_for({".github/workflows/ci.yml": "name: ci\non: push\n"}), [])
+        self.assertEqual(packs_for({"infra/main.tf": "resource \"null_resource\" \"x\" {}\n"}), ["terraform"])
 
     def test_missing_repo_exits_nonzero(self):
         missing = os.path.join(tempfile.gettempdir(), "whiplash-no-such-repo-dir")

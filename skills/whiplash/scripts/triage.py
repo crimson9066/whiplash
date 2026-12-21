@@ -98,7 +98,8 @@ P = {
     ),
     "auth_guard": re.compile(
         r"@\s*(?:admin_required|login_required|permission_required|requires?_auth|roles?_required|auth_required|authorize)\b|"
-        r"\b(?:require_admin|check_permission|verify_token|ensure_auth)\s*\(",
+        r"\b(?:require_admin|check_permission|verify_token|ensure_auth)\s*\(|"
+        r"\bpermission_classes\s*=|\b(?:AllowAny|IsAdminUser|IsAuthenticated)\b",
         I,
     ),
     "rate_limit": re.compile(
@@ -111,6 +112,11 @@ P = {
     ),
     "workflow_inj": re.compile(
         r"\bpull_request_target\b|\$\{\{\s*github\.event\.[^}]*\}\}",
+        I,
+    ),
+    "infra_exposure": re.compile(
+        r"\bprivileged\s*:\s*true\b|\b(?:hostNetwork|hostPID|hostIPC)\s*:\s*true\b|"
+        r"\bhostPath\s*:|\b0\.0\.0\.0/0\b",
         I,
     ),
     "remote_exec": re.compile(
@@ -602,6 +608,9 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
             for dl in c.added_lines:
                 if _has_hardcoded_secret(dl.text, c.path):
                     s.add("security", "possible hardcoded secret in config (" + c.path + ")", 2)
+                    _record_risk(risk_map, seen, c.path, dl.context, dl.lineno, "added", "security")
+                if P["infra_exposure"].search(dl.text):
+                    s.add("security", "risky infrastructure exposure setting (" + c.path + ")", 2)
                     _record_risk(risk_map, seen, c.path, dl.context, dl.lineno, "added", "security")
 
     for key, why, w, incl_rm in [

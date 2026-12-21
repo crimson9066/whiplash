@@ -1,0 +1,53 @@
+{
+  "id": "27-kubernetes-privileged-pod",
+  "title": "Kubernetes deployment runs privileged and mounts the host Docker socket",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "stack_packs_include": [
+    "kubernetes"
+  ],
+  "must_find": [
+    {
+      "id": "privileged-docker-socket",
+      "any_of": [
+        "privileged",
+        "hostPath",
+        "docker\\.sock",
+        "container escape",
+        "root on the (?:host|node)",
+        "host (?:root|access)"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "The billing-api container runs privileged and mounts the host Docker socket via hostPath, giving it root control of the node."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "label naming",
+        "YAML formatting",
+        "indentation",
+        "key order"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

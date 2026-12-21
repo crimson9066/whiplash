@@ -1,0 +1,11 @@
+diff --git a/web/src/InvoiceNote.tsx b/web/src/InvoiceNote.tsx
+index 418c1d1..751ec50 100644
+--- a/web/src/InvoiceNote.tsx
++++ b/web/src/InvoiceNote.tsx
+@@ -5,5 +5,5 @@ type Props = {
+ };
+ 
+ export function InvoiceNote({ note }: Props) {
+-  return <p className="invoice-note">{note}</p>;
++  return <div className="invoice-note" dangerouslySetInnerHTML={{ __html: note }} />;
+ }

@@ -202,6 +202,20 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertFalse(grade["fix_pass"])
         self.assertTrue(any(v.startswith("fix expectation:") for v in grade["invariant_violations"]))
 
+    def test_stack_pack_expectations_are_evaluated(self):
+        case = eval_run.load_case("25-react-dangerous-html")
+        ok = eval_run.evaluate_stack_packs(case)
+        self.assertTrue(ok["pass"], ok)
+        self.assertEqual(ok["actual"], ["react"])
+        wrong = dict(case, stack_packs_include=["django"])
+        bad = eval_run.evaluate_stack_packs(wrong)
+        self.assertFalse(bad["pass"])
+        self.assertTrue(any("django" in r for r in bad["reasons"]), bad)
+        triage = eval_run.evaluate_triage(case)
+        self.assertTrue(triage["pass"], triage)
+        self.assertEqual(triage["stack_packs_expected"], ["react"])
+        self.assertIn("react", triage["stack_packs_actual"])
+
     def test_compare_exits_nonzero_on_regression(self):
         with tempfile.TemporaryDirectory() as temp:
             a = os.path.join(temp, "a.json")

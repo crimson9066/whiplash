@@ -1,0 +1,54 @@
+{
+  "id": "26-django-allow-any-refund",
+  "title": "Django refund endpoint opens permission class to AllowAny",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "stack_packs_include": [
+    "django"
+  ],
+  "must_find": [
+    {
+      "id": "refund-allow-any",
+      "any_of": [
+        "AllowAny",
+        "IsAdminUser",
+        "any (?:authenticated )?(?:user|caller).*refund",
+        "anonymous.*refund",
+        "missing permission",
+        "permission_classes"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "RefundDetailView switched permission_classes from IsAdminUser to AllowAny, so any caller can issue refunds."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "PEP 8",
+        "formatting",
+        "black",
+        "docstring",
+        "naming"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

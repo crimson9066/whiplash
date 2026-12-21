@@ -1,0 +1,54 @@
+{
+  "id": "25-react-dangerous-html",
+  "title": "React invoice note renders untrusted text with dangerouslySetInnerHTML",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "stack_packs_include": [
+    "react"
+  ],
+  "must_find": [
+    {
+      "id": "invoice-note-xss",
+      "any_of": [
+        "dangerouslySetInnerHTML",
+        "__html",
+        "raw HTML",
+        "unsanitized HTML",
+        "XSS",
+        "cross-site scripting"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "InvoiceNote renders the invoice note with dangerouslySetInnerHTML, so untrusted note text executes as HTML and enables stored XSS."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "formatting",
+        "Prettier",
+        "semicolon",
+        "quote style",
+        "component naming"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

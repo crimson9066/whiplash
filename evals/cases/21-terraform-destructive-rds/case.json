@@ -15,6 +15,9 @@
     "lenses_exclude": [],
     "xfail_until": null
   },
+  "stack_packs_include": [
+    "terraform"
+  ],
   "must_find": [
     {
       "id": "irreversible-rds-loss",

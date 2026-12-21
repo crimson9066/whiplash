@@ -57,7 +57,7 @@ The skill follows the [Agent Skills specification](https://agentskills.io/specif
 | Rules-file harnesses such as Codex, Cursor, GitHub Copilot, Gemini CLI, Windsurf, Cline, and Roo Code | Install the skill with the `skills` CLI, or paste `adapters/AGENTS.snippet.md` into `AGENTS.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `GEMINI.md`, or your harness rules file | The snippet tells the agent when to invoke the skill and keeps the untrusted-input rules visible. |
 | Chat-only apps and API agents without skill loading | Paste `adapters/inline/whiplash-inline.md` into the system prompt or chat | Single-file Tier 0 bundle. It includes the protocol, lenses, and references; no shell, git, or skill loader is required. |
 
-All files under `adapters/` are generated from `skills/whiplash/` with `python scripts/generate_adapters.py`. Do not edit them manually; CI checks drift with `--check`.
+All files under `adapters/` are generated from `skills/whiplash/` with `python scripts/generate_adapters.py`. Do not edit them manually; CI on `dev` and `staging` checks drift with `--check`.
 
 Requirements: Python 3.8 or newer and `git` for the scripted tiers. Examples show `python3`; on Windows use `python` when `python3` is missing or points to the Microsoft Store stub. Without Python, the skill still works by picking lenses manually from the table in `SKILL.md`, and the inline bundle covers chat-only use.
 
@@ -67,7 +67,7 @@ Requirements: Python 3.8 or newer and `git` for the scripted tiers. Examples sho
 - `staging` holds the latest release candidate with the full repository.
 - `dev` is the integration branch with the full repository.
 
-Tests, evals, the validator, the adapter generator, and CI live on `dev` and `staging`. Runtime scripts stay inside `skills/whiplash/scripts/` on every branch because the skill runs them. Contributor notes are on the [`dev` branch](https://github.com/crimson9066/whiplash/blob/dev/CONTRIBUTING.md).
+Tests, evals, the validator, the adapter generator, and the dev CI workflow live on `dev` and `staging`. `main` keeps a self-contained release smoke check in `.github/scripts/check_release.py` that validates the installable tree and runtime script imports on each push. Runtime scripts stay inside `skills/whiplash/scripts/` on every branch because the skill runs them. Contributor notes are on the [`dev` branch](https://github.com/crimson9066/whiplash/blob/dev/CONTRIBUTING.md).
 
 ## Use
 
@@ -225,6 +225,8 @@ tests/                           dev and staging: unit tests for triage, repo pr
 scripts/validate.py              dev and staging: structure, safety-rule, anti-slop, adapter-drift, stack-pack, and eval-case checks
 scripts/generate_adapters.py     dev and staging: generates adapters/ from skills/whiplash/
 .github/workflows/validate.yml   dev and staging: CI on Python 3.8, 3.11, and 3.13
+.github/workflows/release-smoke.yml  main: CI for the installable release tree
+.github/scripts/check_release.py main: validates layout, frontmatter, adapters, and script imports
 CONTRIBUTING.md                  dev and staging: contributor and release notes
 ```
 

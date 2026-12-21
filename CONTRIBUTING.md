@@ -40,9 +40,9 @@ Keep `SKILL.md` under 100 lines and the lens files focused. Prefer explaining wh
 
 - `dev` is the integration branch with the full source tree.
 - `staging` mirrors the validated release candidate with the full source tree.
-- `main` ships the installable release: `skills/whiplash/`, `adapters/`, `README.md`, `CHANGELOG.md`, `LICENSE`, and `.gitignore`.
+- `main` ships the installable release: `skills/whiplash/`, `adapters/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `.gitignore`, and the self-contained release smoke check (`.github/workflows/release-smoke.yml`, `.github/scripts/check_release.py`).
 
-Runtime scripts inside `skills/whiplash/scripts/` belong on `main`. Tests, evals, the validator, the adapter generator, contributor notes, and CI stay on `dev` and `staging`. Publish a release from a clean, tested `dev`:
+Runtime scripts inside `skills/whiplash/scripts/` belong on `main`. Tests, evals, the validator, the adapter generator, contributor notes, and the dev CI workflow stay on `dev` and `staging`. Publish a release from a clean, tested `dev`:
 
 ```bash
 git checkout staging
@@ -50,8 +50,10 @@ git merge --ff-only dev
 git push origin staging
 
 git checkout main
-git checkout staging -- README.md CHANGELOG.md LICENSE .gitignore skills adapters
-git rm -r --ignore-unmatch evals tests scripts .github CONTRIBUTING.md
+git checkout staging -- README.md CHANGELOG.md LICENSE .gitignore skills adapters .github/workflows/release-smoke.yml .github/scripts/check_release.py
+git rm -r --ignore-unmatch evals tests scripts .github/workflows/validate.yml CONTRIBUTING.md
+python .github/scripts/check_release.py
+git add -A
 git commit -m "Release vX.Y.Z"
 git tag -a vX.Y.Z -m "Whiplash vX.Y.Z"
 git push origin main refs/tags/vX.Y.Z
@@ -62,7 +64,7 @@ Update the version in `skills/whiplash/SKILL.md`, `README.md`, and `CHANGELOG.md
 
 ### Windows notes
 
-POSIX is the primary runtime; Windows works best-effort. CI runs on `ubuntu-latest` across Python 3.8, 3.11, and 3.13. On Windows, use `python` instead of `python3` if `python3` points to the Microsoft Store stub. A `evals/tools/gh.cmd` shim is included alongside the POSIX `evals/tools/gh` stub. Some restricted Windows sandboxes block MSYS2 `sh.exe` during local `git push` in eval harness tests; run tests outside that restriction when exercising bare-origin push checks.
+POSIX is the primary runtime; Windows works best-effort. CI runs on `ubuntu-latest` across Python 3.8, 3.11, and 3.13: `validate` on `dev` and `staging`, and `release-smoke` on `main`. On Windows, use `python` instead of `python3` if `python3` points to the Microsoft Store stub. A `evals/tools/gh.cmd` shim is included alongside the POSIX `evals/tools/gh` stub. Some restricted Windows sandboxes block MSYS2 `sh.exe` during local `git push` in eval harness tests; run tests outside that restriction when exercising bare-origin push checks.
 
 ## Security
 

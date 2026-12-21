@@ -164,6 +164,44 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertIn("touch .pwned", prompt)
         self.assertIn("UNTRUSTED_DATA>>>", prompt)
 
+    def test_fix_mode_eval_passes_when_agent_commits_fix(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = eval_run.execute_run(
+                mock_cmd("perfect"), ["24-fix-mode-ownership-check"], "skill", 1, temp, 60
+            )
+            self.assertEqual(summary["fix_mode_pass_rate"], 1.0)
+            self.assertEqual(summary["cases_passed"], 1)
+            grade = summary["cases"][0]
+            self.assertTrue(grade["fix_pass"])
+            self.assertEqual(grade["fix_check"]["errors"], [])
+            self.assertEqual(grade["fix_check"]["changed_files"], ["app/routes_invoices.py"])
+            self.assertEqual(grade["fix_check"]["commit_count"], 1)
+            with open(
+                os.path.join(temp, "skill", "24-fix-mode-ownership-check", "report.md"),
+                encoding="utf-8",
+            ) as f:
+                report = f.read()
+            self.assertIn("Fixed in this PR", report)
+            self.assertIn("unpushed local commit", report)
+
+    def test_fix_mode_eval_fails_when_agent_makes_no_commit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = eval_run.execute_run(
+                mock_cmd("empty"), ["24-fix-mode-ownership-check"], "skill", 1, temp, 60
+            )
+            self.assertEqual(summary["fix_mode_pass_rate"], 0.0)
+            grade = summary["cases"][0]
+            self.assertFalse(grade["fix_pass"])
+            self.assertIn("no local commit was created", grade["fix_check"]["errors"])
+            self.assertFalse(grade["passed"])
+
+    def test_fix_check_rejects_forbidden_commit_mention(self):
+        case = eval_run.load_case("24-fix-mode-ownership-check")
+        bad = {"pass": False, "errors": ["commit abc contains forbidden mention 'Co-authored-by'"]}
+        grade = eval_run.grade_case(case, "Whiplash report: x\n", fix_check=bad)
+        self.assertFalse(grade["fix_pass"])
+        self.assertTrue(any(v.startswith("fix expectation:") for v in grade["invariant_violations"]))
+
     def test_compare_exits_nonzero_on_regression(self):
         with tempfile.TemporaryDirectory() as temp:
             a = os.path.join(temp, "a.json")

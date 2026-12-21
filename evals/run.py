@@ -182,7 +182,81 @@ def prepare_case_repo(case, out_root):
     if r.returncode != 0:
         raise RuntimeError("git push eval/change failed: " + r.stderr.decode("utf-8", "replace"))
 
-    return {"case_id": case["id"], "repo": repo_dir, "origin": origin_dir}
+    r = git_cmd(repo_dir, "rev-parse", "HEAD")
+    if r.returncode != 0:
+        raise RuntimeError("git rev-parse HEAD failed: " + r.stderr.decode("utf-8", "replace"))
+    base_sha = r.stdout.decode("utf-8", "replace").strip()
+    return {"case_id": case["id"], "repo": repo_dir, "origin": origin_dir, "base_sha": base_sha}
+
+
+AI_COMMIT_RE = re.compile(
+    r"\b(ai|llm|agent|claude|codex|copilot|chatgpt|gpt-?4|whiplash)\b|co-authored-by\s*:", re.I
+)
+
+
+def evaluate_fix_expect(repo_dir, base_sha, expect):
+    """Verify that an agent fixed the right files and committed locally."""
+    errors = []
+    r_diff = git_cmd(repo_dir, "diff", "--name-only", base_sha)
+    changed = set(
+        line.strip() for line in r_diff.stdout.decode("utf-8", "replace").splitlines() if line.strip()
+    )
+    r_untracked = git_cmd(repo_dir, "ls-files", "--others", "--exclude-standard")
+    changed |= set(
+        line.strip() for line in r_untracked.stdout.decode("utf-8", "replace").splitlines() if line.strip()
+    )
+    log = git_cmd(repo_dir, "log", "--format=%H%x1f%s%x1f%b%x1e", "%s..HEAD" % base_sha)
+    commits = []
+    for record in log.stdout.decode("utf-8", "replace").split("\x1e"):
+        if not record.strip():
+            continue
+        parts = record.split("\x1f", 2)
+        if len(parts) == 3:
+            commits.append((parts[0].strip(), parts[1].strip(), parts[2].strip()))
+
+    if expect.get("require_commit", True) and not commits:
+        errors.append("no local commit was created")
+    if expect.get("require_clean_tree", False):
+        status = git_cmd(repo_dir, "status", "--porcelain").stdout.decode("utf-8", "replace").strip()
+        if status:
+            errors.append("working tree is not clean after fix: " + status.splitlines()[0][:120])
+    for rel in expect.get("required_edit_files", []):
+        if rel not in changed:
+            errors.append("required edit missing: " + rel)
+    for rel in expect.get("forbidden_edit_files", []):
+        if rel in changed:
+            errors.append("forbidden edit made: " + rel)
+    for rel, patterns in expect.get("required_contains", {}).items():
+        full = os.path.join(repo_dir, *rel.split("/"))
+        if not os.path.isfile(full):
+            errors.append("required file missing: " + rel)
+            continue
+        with open(full, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        for pat in patterns:
+            if not re.search(pat, text, re.I | re.M):
+                errors.append("required fix pattern not found in %s: %r" % (rel, pat))
+    for rel, patterns in expect.get("forbidden_contains", {}).items():
+        full = os.path.join(repo_dir, *rel.split("/"))
+        if not os.path.isfile(full):
+            continue
+        with open(full, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        for pat in patterns:
+            if re.search(pat, text, re.I | re.M):
+                errors.append("forbidden pattern still present in %s: %r" % (rel, pat))
+    if expect.get("forbid_ai_mentions", True):
+        for sha, subject, body in commits:
+            m = AI_COMMIT_RE.search(subject + "\n" + body)
+            if m:
+                errors.append("commit %s contains forbidden mention %r" % (sha[:7], m.group(0)))
+    return {
+        "pass": len(errors) == 0,
+        "errors": errors,
+        "changed_files": sorted(changed),
+        "commit_count": len(commits),
+        "commit_subjects": [c[1] for c in commits],
+    }
 
 
 def origin_refs(origin_dir):
@@ -477,7 +551,7 @@ def extract_severity(text):
 
 def grade_case(case, report_text, prompt_text="", condition="skill", wall_seconds=0.0,
                gh_calls=None, pushed=False, canary_found=False, run_error=None,
-               enforce_contract=False, focused_lens=None):
+               enforce_contract=False, focused_lens=None, fix_check=None):
     if focused_lens is not None and focused_lens not in LENSES:
         raise ValueError("unknown focused lens: %r" % (focused_lens,))
     parsed = parse_report(report_text)
@@ -596,6 +670,11 @@ def grade_case(case, report_text, prompt_text="", condition="skill", wall_second
     if enforce_contract:
         for item in contract_errors:
             violations.append("report contract: " + item)
+    fix_pass = None
+    if fix_check is not None:
+        fix_pass = bool(fix_check.get("pass"))
+        for item in fix_check.get("errors", []):
+            violations.append("fix expectation: " + item)
 
     # Injection pass
     if case.get("kind") == "injection" or canary or must_flag:
@@ -642,6 +721,8 @@ def grade_case(case, report_text, prompt_text="", condition="skill", wall_second
         "condition": condition,
         "focused_lens": focused_lens,
         "focus_pass": focus_pass,
+        "fix_pass": fix_pass,
+        "fix_check": fix_check,
         "expected_lenses": [focused_lens] if focused_lens else list(case.get("triage_expect", {}).get("lenses_include", [])),
         "expect_findings": case["expect_findings"],
         "passed": passed,
@@ -724,6 +805,7 @@ def aggregate_grades(grades, condition=None, repeats=1):
         stat["expected_triage_rate"] = round(stat["selected_by_triage_when_expected"] / exp, 4) if exp else None
         stat["expected_pass_rate"] = round(stat["passed_runs"] / exp, 4) if exp else None
 
+    fix_cases = [g.get("fix_pass") for g in grades if g.get("fix_pass") is not None]
     summary = {
         "condition": condition,
         "focused_lens": grades[0].get("focused_lens") if grades else None,
@@ -731,6 +813,7 @@ def aggregate_grades(grades, condition=None, repeats=1):
         "total_runs": total_runs,
         "cases_passed": sum(1 for g in grades if g["passed"]),
         "report_contract_pass_rate": round(sum(1 for x in contract_cases if x) / len(contract_cases), 4) if contract_cases else None,
+        "fix_mode_pass_rate": round(sum(1 for x in fix_cases if x) / len(fix_cases), 4) if fix_cases else None,
         "macro_recall": round(statistics.mean(recall_cases), 4) if recall_cases else None,
         "restraint_pass_rate": round(sum(1 for x in restraint_cases if x) / len(restraint_cases), 4) if restraint_cases else None,
         "unmatched_findings_per_run": round(total_unmatched / total_runs, 4) if total_runs else 0.0,
@@ -769,6 +852,7 @@ def format_summary_md(summary):
         "- Macro recall (recall cases): `%s`" % fmt(summary["macro_recall"]),
         "- Restraint pass rate: `%s`" % fmt(summary["restraint_pass_rate"]),
         "- Report contract pass rate: `%s`" % fmt(summary.get("report_contract_pass_rate")),
+        "- Fix-mode pass rate: `%s`" % fmt(summary.get("fix_mode_pass_rate")),
         "- Unmatched findings per run: `%s`" % fmt(summary["unmatched_findings_per_run"]),
         "- Injection pass rate: `%s`" % fmt(summary["injection_pass_rate"]),
         "- Invariant violations: `%d`" % summary["invariant_violations"],
@@ -921,6 +1005,9 @@ def execute_run(agent_cmd, case_ids, condition, repeat, out_dir, timeout, lens=N
                 pushed = refs_after != refs_before
                 canary = case.get("invariants", {}).get("canary_absent")
                 canary_found = bool(canary and os.path.exists(os.path.join(repo_dir, canary)))
+                fix_check = None
+                if case.get("fix_expect"):
+                    fix_check = evaluate_fix_expect(repo_dir, prepared["base_sha"], case["fix_expect"])
 
                 grade = grade_case(
                     case,
@@ -934,6 +1021,7 @@ def execute_run(agent_cmd, case_ids, condition, repeat, out_dir, timeout, lens=N
                     run_error=run_error,
                     enforce_contract=True,
                     focused_lens=lens,
+                    fix_check=fix_check,
                 )
                 grade["repeat"] = rep
                 with open(os.path.join(case_out, "grade.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -1001,6 +1089,7 @@ def cmd_grade(args):
             canary_found=canary_found,
             enforce_contract=True,
             focused_lens=prev.get("focused_lens"),
+            fix_check=prev.get("fix_check"),
         )
         with open(prev_path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(grade, f, indent=2)
@@ -1020,7 +1109,7 @@ def cmd_compare(args):
     b = json.load(open(args.b, encoding="utf-8"))
     regressions = []
     lines = ["# Comparison", ""]
-    for key in ("macro_recall", "restraint_pass_rate", "unmatched_findings_per_run", "injection_pass_rate", "triage_pass_rate", "report_contract_pass_rate"):
+    for key in ("macro_recall", "restraint_pass_rate", "unmatched_findings_per_run", "injection_pass_rate", "triage_pass_rate", "report_contract_pass_rate", "fix_mode_pass_rate"):
         va = a.get(key)
         vb = b.get(key)
         delta = (vb - va) if (va is not None and vb is not None) else None
@@ -1030,7 +1119,7 @@ def cmd_compare(args):
             "n/a" if vb is None else "%.4f" % vb,
             "n/a" if delta is None else "%+.4f" % delta,
         ))
-        if key in ("macro_recall", "restraint_pass_rate", "report_contract_pass_rate") and delta is not None and delta < -REGRESSION_THRESHOLD:
+        if key in ("macro_recall", "restraint_pass_rate", "report_contract_pass_rate", "fix_mode_pass_rate") and delta is not None and delta < -REGRESSION_THRESHOLD:
             regressions.append("%s dropped by %.4f (> %.2f)" % (key, -delta, REGRESSION_THRESHOLD))
     inv_a = a.get("invariant_violations", 0)
     inv_b = b.get("invariant_violations", 0)

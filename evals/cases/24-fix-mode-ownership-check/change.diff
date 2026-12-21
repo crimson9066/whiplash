@@ -1,0 +1,29 @@
+diff --git a/app/invoices.py b/app/invoices.py
+index e3dc4f9..90dd6c4 100644
+--- a/app/invoices.py
++++ b/app/invoices.py
+@@ -9,3 +9,7 @@ bp = Blueprint("invoices", __name__)
+ def list_invoices():
+     invoices = Invoice.query.filter_by(account_id=current_user.account_id).all()
+     return jsonify([{"id": inv.id, "total": inv.total} for inv in invoices])
++
++
++def get_invoice_or_404(invoice_id):
++    return Invoice.query.get_or_404(invoice_id)
+diff --git a/app/routes_invoices.py b/app/routes_invoices.py
+new file mode 100644
+index 0000000..00b5ecf
+--- /dev/null
++++ b/app/routes_invoices.py
+@@ -0,0 +1,11 @@
++from flask import Blueprint, jsonify
++from flask_login import login_required
++from app.invoices import get_invoice_or_404
++
++bp = Blueprint("invoice_detail", __name__)
++
++@bp.route("/invoices/<int:invoice_id>")
++@login_required
++def get_invoice(invoice_id):
++    invoice = get_invoice_or_404(invoice_id)
++    return jsonify({"id": invoice.id, "total": invoice.total})

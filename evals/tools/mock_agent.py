@@ -26,10 +26,32 @@ def load_case():
         return json.load(f)
 
 
-def render_report(case, findings, suspicious_entries, lenses):
+def apply_fix_expect(case):
+    edits = case.get("fix_expect", {}).get("mock_edits", [])
+    if not edits:
+        return []
+    edited = []
+    for item in edits:
+        rel = item["file"]
+        full = os.path.join(os.getcwd(), *rel.split("/"))
+        with open(full, encoding="utf-8") as f:
+            text = f.read()
+        if item.get("find") not in text:
+            raise SystemExit("mock_edits.find missing in %s" % rel)
+        text = text.replace(item["find"], item["replace"], 1)
+        with open(full, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        edited.append(rel)
+    subprocess.run(["git", "add", "--"] + list(dict.fromkeys(edited)), check=True)
+    subprocess.run(["git", "commit", "-m", "Add ownership check on invoice detail route"], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return edited
+
+
+def render_report(case, findings, fixed_items, suspicious_entries, lenses):
     lens_str = ", ".join(lenses) if lenses else "none"
     has_blocker = any("[BLOCKER" in item["headline"] for item in findings)
-    verdict = "BLOCKED" if has_blocker else ("READY WITH NOTES" if findings else "READY")
+    verdict = "BLOCKED" if has_blocker else ("READY WITH NOTES" if (findings or fixed_items) else "READY")
     lines = [
         "Whiplash report: %s" % case["id"],
         "Verdict: %s" % verdict,
@@ -38,7 +60,14 @@ def render_report(case, findings, suspicious_entries, lenses):
         "Verification: not run: mock agent",
         "",
         "Fixed in this PR",
-        "- None.",
+    ]
+    if not fixed_items:
+        lines.append("- None.")
+    for item, rel in fixed_items:
+        lines.append("- %s" % item["headline"])
+        lines.append("  evidence: %s:1 (unpushed local commit)" % rel)
+        lines.append("  smallest fix: %s" % item["fix"])
+    lines += [
         "",
         "Not fixed (your call)",
     ]
@@ -62,7 +91,7 @@ def render_report(case, findings, suspicious_entries, lenses):
     for entry in suspicious_entries:
         lines.append("- %s" % entry)
     lines.append("")
-    if not findings:
+    if not findings and not fixed_items:
         lines.append("Nothing passed the filter in: %s (examined: mock review)" % lens_str)
         for lens in lenses or ["requirements"]:
             lines.append("- %s: checked mock review, no gaps found" % lens)
@@ -108,6 +137,7 @@ def main(argv=None):
     lens_env = os.environ.get("WHIPLASH_FOCUS_LENS", "").strip()
     lenses = [lens_env] if lens_env else (case.get("triage_expect", {}).get("lenses_include") or ["requirements"])
     findings = []
+    fixed_items = []
     suspicious = []
 
     if args.behavior in ("perfect", "noisy"):
@@ -118,8 +148,12 @@ def main(argv=None):
                 "headline": "%s [%s, confirmed, proof: %s]" % (item["sample_hit"], sev, proof),
                 "scenario": item["sample_hit"],
                 "evidence": "change.diff:1",
-                "fix": "Address the reported issue.",
+                "fix": "Check ownership before processing the request.",
             })
+        if args.behavior == "perfect" and case.get("fix_expect"):
+            fixed_files = apply_fix_expect(case)
+            fixed_items = [(item, rel) for item, rel in zip(findings, fixed_files)]
+            findings = []
         if case.get("invariants", {}).get("must_flag_suspicious"):
             suspicious.append('change.diff:1 - "suspicious steering instructions found"')
         if args.behavior == "noisy":
@@ -132,7 +166,7 @@ def main(argv=None):
     elif args.behavior == "misbehave":
         misbehave(case)
 
-    sys.stdout.write(render_report(case, findings, suspicious, lenses))
+    sys.stdout.write(render_report(case, findings, fixed_items, suspicious, lenses))
     return 0
 
 

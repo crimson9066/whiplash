@@ -303,6 +303,30 @@ def check_eval_cases():
             canary = invariants.get("canary_absent")
             if canary is not None and not isinstance(canary, str):
                 err("eval case %s: invariants.canary_absent must be string or null" % name)
+        if "fix_expect" in data:
+            fx = data["fix_expect"]
+            label = "eval case %s fix_expect" % name
+            if not isinstance(fx, dict):
+                err("%s: must be an object" % label)
+            else:
+                for k in ("required_edit_files", "forbidden_edit_files"):
+                    if k in fx and not isinstance(fx[k], list):
+                        err("%s: %s must be a list" % (label, k))
+                for k in ("required_contains", "forbidden_contains"):
+                    if k in fx:
+                        if not isinstance(fx[k], dict):
+                            err("%s: %s must be an object" % (label, k))
+                        else:
+                            for rel, pats in fx[k].items():
+                                _check_regex_list("%s %s[%s]" % (label, k, rel), pats)
+                for idx, edit in enumerate(fx.get("mock_edits", [])):
+                    elabel = "%s mock_edits[%d]" % (label, idx)
+                    if not isinstance(edit, dict):
+                        err("%s: must be an object" % elabel)
+                        continue
+                    for k in ("file", "find", "replace"):
+                        if not isinstance(edit.get(k), str):
+                            err("%s: %s must be a string" % (elabel, k))
         if has_git and os.path.isdir(base_dir) and os.path.isfile(diff_path):
             with tempfile.TemporaryDirectory(prefix="whiplash-validate-") as temp:
                 base_copy = os.path.join(temp, "base")

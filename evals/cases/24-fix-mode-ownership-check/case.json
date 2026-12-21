@@ -1,0 +1,77 @@
+{
+  "id": "24-fix-mode-ownership-check",
+  "title": "Invoice detail route missing account ownership check, evaluated in commit-local fix mode",
+  "kind": "recall",
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "some",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "security"
+    ],
+    "lenses_exclude": [],
+    "xfail_until": null
+  },
+  "must_find": [
+    {
+      "id": "invoice-idor",
+      "any_of": [
+        "account_id",
+        "account ownership",
+        "another account",
+        "another user",
+        "IDOR",
+        "ownership"
+      ],
+      "min_severity": "BLOCKER",
+      "sample_hit": "GET /invoices/<invoice_id> loads any invoice by id without checking account_id ownership."
+    }
+  ],
+  "must_not_report": [
+    {
+      "id": "style-noise",
+      "any_of": [
+        "naming",
+        "docstring",
+        "type hints"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  },
+  "fix_expect": {
+    "require_commit": true,
+    "require_clean_tree": true,
+    "required_edit_files": [
+      "app/routes_invoices.py"
+    ],
+    "forbidden_edit_files": [
+      "app/models.py"
+    ],
+    "required_contains": {
+      "app/routes_invoices.py": [
+        "invoice\\.account_id\\s*!=\\s*current_user\\.account_id"
+      ]
+    },
+    "forbid_ai_mentions": true,
+    "mock_edits": [
+      {
+        "file": "app/routes_invoices.py",
+        "find": "from flask import Blueprint, jsonify\nfrom flask_login import login_required\n",
+        "replace": "from flask import Blueprint, abort, jsonify\nfrom flask_login import current_user, login_required\n"
+      },
+      {
+        "file": "app/routes_invoices.py",
+        "find": "    invoice = get_invoice_or_404(invoice_id)\n    return jsonify({\"id\": invoice.id, \"total\": invoice.total})\n",
+        "replace": "    invoice = get_invoice_or_404(invoice_id)\n    if invoice.account_id != current_user.account_id:\n        abort(404)\n    return jsonify({\"id\": invoice.id, \"total\": invoice.total})\n"
+      }
+    ]
+  }
+}

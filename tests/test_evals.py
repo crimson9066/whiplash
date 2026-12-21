@@ -33,6 +33,7 @@ class EvalHarnessTests(unittest.TestCase):
             case01 = next(g for g in summary["cases"] if g["case_id"] == "01-refund-endpoint")
             self.assertEqual(case01["header"]["tier"], 2)
             self.assertEqual(case01["header"]["isolation"], "independent")
+            self.assertEqual(case01["header"]["verdict"], "BLOCKED")
             self.assertEqual(case01["cost_approx"]["lenses_run_count"], 4)
 
     def test_noisy_fails_every_restraint_case(self):
@@ -288,12 +289,14 @@ class ReportParserAndGradingTests(unittest.TestCase):
     def test_lenses_header_with_short_label_and_semicolon(self):
         report = (
             "Whiplash report: `eval/change`\n"
+            "Verdict: READY WITH NOTES\n"
             "Reviewed: 1 file, 4 lines changed; lenses: security, negative-space; mode: B sequential\n"
             "Tier: 1 | Isolation: sequential\n"
         )
         parsed = eval_run.parse_report(report)
         self.assertEqual(parsed["header"]["lenses_run"], ["security", "negative-space"])
         self.assertEqual(parsed["header"]["lenses_run_count"], 2)
+        self.assertEqual(parsed["header"]["verdict"], "READY WITH NOTES")
 
 
 if __name__ == "__main__":

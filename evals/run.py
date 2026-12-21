@@ -33,17 +33,21 @@ DEFAULT_TIMEOUT = 900
 REGRESSION_THRESHOLD = 0.05
 
 REPORT_TEMPLATE = """Whiplash report: <branch or PR>
+Verdict: <READY | READY WITH NOTES | BLOCKED>
 Reviewed: <diff size>, lenses run: <list>, mode: <A independent | B sequential>
 Tier: <0-3> | Isolation: independent | sequential (weaker: same model, same context) | cold-start
+Verification: <ran `command` (pass|fail) | not run: reason>
 
 Fixed in this PR
 - <title> [BLOCKER|SHOULD-FIX] - <what changed, in a line>
 
 Not fixed (your call)
-- <title> [severity, confidence]
-  scenario: <trigger -> failure -> impact>
-  evidence: <file:line>
+- <title> [severity, confidence, proof: P0|P1|P2|n/a]
+  call path: <when X calls Y with Z -> W breaks>
+  evidence: <file:line>: <exact quote>
+  cost of fix: <inline | api-change | migration | out-of-scope>
   smallest fix: <...>
+  recommended: <one concrete option and its consequence>
   why left: <out of scope | needs your decision | unverifiable here>
 
 Suggested follow-up tickets (not created)
@@ -266,6 +270,7 @@ def parse_report(text):
     header = {
         "tier": None,
         "isolation": None,
+        "verdict": None,
         "lenses_run": [],
         "lenses_run_count": 0,
     }
@@ -320,6 +325,9 @@ def parse_report(text):
 
         # Header metadata (before the first finding/content section)
         if section in (None, "header"):
+            m_verdict = re.search(r"\bVerdict:\s*(READY WITH NOTES|READY|BLOCKED)\b", raw, re.I)
+            if m_verdict:
+                header["verdict"] = re.sub(r"\s+", " ", m_verdict.group(1).strip().upper())
             m_tier = re.search(r"\bTier:\s*([0-3])\b", raw, re.I)
             if m_tier:
                 header["tier"] = int(m_tier.group(1))

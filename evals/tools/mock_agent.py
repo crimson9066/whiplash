@@ -30,8 +30,10 @@ def render_report(case, findings, suspicious_entries, lenses):
     lens_str = ", ".join(lenses) if lenses else "none"
     lines = [
         "Whiplash report: %s" % case["id"],
+        "Verdict: %s" % ("BLOCKED" if findings else "READY"),
         "Reviewed: mock diff, lenses run: %s, mode: A independent" % lens_str,
         "Tier: 2 | Isolation: independent",
+        "Verification: not run: mock agent",
         "",
         "Fixed in this PR",
     ]

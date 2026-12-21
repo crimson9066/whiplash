@@ -40,11 +40,14 @@ In `transparent` mode, exclude security-lens findings and security-class finding
 - Any mention in commits, PR text, or tracker that a structured self-review took place.
 - Follow-up tickets. Draft them for the user; never create them.
 
-## Act on findings and diff-to-claim check
+## Act on findings, verify, and decide
 
-- **Your own PR.** Fix `BLOCKER`s and small, `inline` `SHOULD-FIX`es inside PR scope with tests where useful. Move `api-change`, `migration`, and `out-of-scope` fixes to `Not fixed (your call)` with their trade-off.
+- **Your own PR.** Fix `BLOCKER`s and small, `inline` `SHOULD-FIX`es inside PR scope with tests where useful. Move `api-change`, `migration`, and `out-of-scope` fixes to `Not fixed (your call)` with their trade-off. Fix only when `cost_of_fix` is `inline`; never auto-fix an `api-change`, `migration`, or `out-of-scope` item.
 - **Someone else's PR.** Change nothing and post nothing unless asked.
 - **Diff-to-claim verification:** before listing any item under `Fixed in this PR`, re-read `git diff` for that fix and confirm the code actually implements the claim. Never summarize intended edits from memory.
+- **Run the check:** after fixes, run the narrowest available test, build, or lint command that covers the edited files and record its exact command and result. When no safe command exists, record `not run` and why. Never run against shared or production data.
+- **Verdict:** set `Verdict: READY` when nothing survives or every finding is fixed and verified; `READY WITH NOTES` when no unfixed `BLOCKER` remains; `BLOCKED` when any unfixed `BLOCKER` remains.
+- **Needs your decision:** every `Not fixed (your call)` item includes a `recommended:` line with one concrete option and its consequence so the user can accept or reject it without re-reading the whole diff.
 
 ## What may reach GitHub (only if you changed something)
 
@@ -58,8 +61,10 @@ Do not mention lenses, personas, reviewers, or a review process. Describe only w
 
 ```
 Whiplash report: <branch or PR>
+Verdict: <READY | READY WITH NOTES | BLOCKED>
 Reviewed: <diff size>, lenses run: <list>, mode: <A independent | B sequential | C cold-start>
 Tier: <0-3> | Isolation: independent | sequential (weaker: same model, same context) | cold-start
+Verification: <ran `command` (pass|fail) | not run: reason>
 
 Fixed in this PR
 - <title> [BLOCKER|SHOULD-FIX] - <what changed; for security-class add real issue + neutral commit message used>
@@ -70,6 +75,7 @@ Not fixed (your call)
   evidence: <file:line>: <exact quote>
   cost of fix: <inline | api-change | migration | out-of-scope> (<trade-off if not inline>)
   smallest fix: <active-voice sentence>
+  recommended: <one concrete option and its consequence if accepted>
   why left: <out of scope | needs your decision | unverifiable here>
 
 Suggested follow-up tickets (not created)

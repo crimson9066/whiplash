@@ -77,18 +77,23 @@ A short private report with the findings, what was checked, the capability tier 
 
 ```
 Whiplash report: feature/refunds
+Verdict: BLOCKED
 Reviewed: 2 files, lenses run: data, security, release, reliability, concurrency, requirements
+Tier: 1 | Isolation: sequential (weaker: same model, same context)
+Verification: ran `python -m pytest tests/test_refunds.py` (pass)
 
 Fixed in this PR
 - Refund endpoint trusted any logged-in user [BLOCKER] - added ownership check, tests
 
 Not fixed (your call)
-- Retry can refund twice [BLOCKER, confirmed]
-  scenario: gateway timeout -> client retries -> second refund issued; commit failure after the call leaves money out and DB unchanged
-  evidence: app/routes/refunds.py:17-23
+- Retry can refund twice [BLOCKER, confirmed, proof: P0]
+  call path: gateway timeout -> client retries -> second refund issued; commit failure after the call leaves money out and DB unchanged
+  evidence: app/routes/refunds.py:17-23: `resp = requests.post(...)`
+  cost of fix: api-change (needs payments API idempotency support)
   smallest fix: idempotency key from order id + request id, write the intent row before calling payments
+  recommended: add the intent row now and confirm the payments API idempotency contract before merge
   why left: needs your decision on the payments API contract
-- Non-concurrent index build on orders [SHOULD-FIX, likely]
+- Non-concurrent index build on orders [SHOULD-FIX, likely, proof: P1]
   ...
 ```
 

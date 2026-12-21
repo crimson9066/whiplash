@@ -41,8 +41,9 @@ class ValidateTests(unittest.TestCase):
                         original = f.read()
                     match = re.search(pattern, original, re.M | re.S)
                     self.assertIsNotNone(match, "required rule not found: " + message)
+                    stripped = re.sub(pattern, "", original, flags=re.M | re.S)
                     with open(target, "w", encoding="utf-8", newline="") as f:
-                        f.write(original[:match.start()] + original[match.end():])
+                        f.write(stripped)
                     result = run_validate(copied_root)
                     self.assertNotEqual(result.returncode, 0, result.stdout)
                     with open(target, "w", encoding="utf-8", newline="") as f:

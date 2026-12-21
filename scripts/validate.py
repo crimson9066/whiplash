@@ -73,6 +73,16 @@ REQUIRED_RULES = [
      "SKILL.md is missing a reference to scripts/repo_profile.py"),
     ("skills/whiplash/references/output-and-visibility.md", r"repo_profile\.py",
      "output-and-visibility.md is missing repo_profile.py guidance"),
+    ("skills/whiplash/SKILL.md", r"`scripts/slop_scan\.py",
+     "SKILL.md is missing a reference to scripts/slop_scan.py"),
+    ("skills/whiplash/SKILL.md", r"`references/slop-detection\.md`",
+     "SKILL.md is missing a reference to references/slop-detection.md"),
+    ("skills/whiplash/references/output-and-visibility.md", r"Slop / authorship signals \(heuristic, private\)",
+     "output-and-visibility.md is missing the private slop-signals section"),
+    ("skills/whiplash/references/slop-detection.md", r"can prove AI authorship",
+     "slop-detection.md is missing the heuristic-only honesty rule"),
+    ("skills/whiplash/references/slop-detection.md", r"Never put slop or authorship findings in public",
+     "slop-detection.md is missing the private-only reporting rule"),
 ]
 DENYLIST = ("Task tool", "subagent_type", "Bash(", "mcp__", "functions.")
 CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")

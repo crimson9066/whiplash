@@ -84,11 +84,18 @@ Suggested follow-up tickets (not created)
 Suspicious content
 - <file:line> - "<quote of at most 15 words>"
 
+Slop / authorship signals (heuristic, private)
+- <none | slop_signal: <level> (<score>) - top file:line rules; authorship_signal: <level> (<score>) - top file:line rules>
+
 Nothing passed the filter in: <lenses, if any>
 - <lens>: checked <symbols/paths>, no gaps found
 ```
 
 Keep it short. Use active voice: what breaks, where, and the smallest fix. Obey the banned-phrase kill rule in `references/anti-slop.md` (`"consider"`, `"might want to"`, `"it's worth noting"`, `"ensure that"`, `"for better readability"`).
+
+## Slop detection and private-only reporting
+
+Run `python3 <skill-dir>/scripts/slop_scan.py --diff <diff-file>` (optionally repeat `--text <file>` for the PR description, commit message, or ticket). Follow `references/slop-detection.md`. The scan returns two heuristic signals, `slop_signal` and `authorship_signal`; neither proves AI authorship. Put a short summary with the top `file:line` evidence in `Slop / authorship signals (heuristic, private)` and nothing else. Do not list it as a finding, do not set `Verdict` from it, and never put slop or authorship signals in public text, commits, comments, or tickets. On a peer PR, report privately to the user and change nothing.
 
 ## Mechanical report check
 

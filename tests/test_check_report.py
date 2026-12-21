@@ -39,6 +39,9 @@ Suggested follow-up tickets (not created)
 
 Suspicious content
 - None.
+
+Slop / authorship signals (heuristic, private)
+- None.
 """
 
 
@@ -58,6 +61,9 @@ Suggested follow-up tickets (not created)
 - None.
 
 Suspicious content
+- None.
+
+Slop / authorship signals (heuristic, private)
 - None.
 
 Nothing passed the filter in: maintainability
@@ -80,7 +86,7 @@ class CheckReportTests(unittest.TestCase):
         errors = check_report.check_report("Whiplash report: test\n")
         joined = "\n".join(errors)
         for needle in ("Verdict", "Reviewed", "Tier", "Isolation", "Verification",
-                       "Fixed in this PR", "Not fixed", "Suspicious content"):
+                       "Fixed in this PR", "Not fixed", "Suspicious content", "Slop"):
             self.assertIn(needle, joined)
 
     def test_finding_requirements_and_limits(self):
@@ -125,9 +131,21 @@ class CheckReportTests(unittest.TestCase):
             "Whiplash security lens found this issue.",
             "Co-authored-by: AI Agent <bot@example.invalid>",
             "This review uses multiple personas.",
+            "This PR looks AI-generated slop with weak authorship signal.",
         ):
             errors = check_report.check_report(VALID_REPORT, public_text=bad)
             self.assertTrue(errors, bad)
+
+    def test_slop_section_is_private_and_not_a_finding(self):
+        report = VALID_REPORT.replace(
+            "Slop / authorship signals (heuristic, private)\n- None.",
+            "Slop / authorship signals (heuristic, private)\n"
+            "- slop_signal: medium (4) - app/x.py:12 filler_prose; authorship_signal: low (1) - app/x.py:12",
+        )
+        self.assertEqual(check_report.check_report(report), [])
+        missing = VALID_REPORT.replace("Slop / authorship signals (heuristic, private)\n- None.\n", "")
+        errors = check_report.check_report(missing)
+        self.assertTrue(any("Slop" in e for e in errors), errors)
 
     def test_cli_json_and_exit_codes(self):
         proc = subprocess.run(

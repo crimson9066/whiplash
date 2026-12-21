@@ -35,7 +35,8 @@ METADATA_RE = re.compile(
 )
 PUBLIC_SECURITY_RE = re.compile(r"\b(vulnerability|exploit|attacker|bypass|leak|injection|idor|cve)\b", re.I)
 PUBLIC_PROCESS_RE = re.compile(
-    r"\b(whiplash|lenses?|personas?|review\s+process|multi-perspective|self-review|ai|llm|agent)\b|co-authored-by\s*:",
+    r"\b(whiplash|lenses?|personas?|review\s+process|multi-perspective|self-review|ai|llm|agent|"
+    r"slop|authorship|ai-generated|ai-written|machine-generated)\b|co-authored-by\s*:",
     re.I,
 )
 
@@ -63,7 +64,7 @@ def _plain_lines(text):
 
 
 def _sections(lines):
-    sections = {"header": [], "fixed": [], "not_fixed": [], "suspicious": [], "other": []}
+    sections = {"header": [], "fixed": [], "not_fixed": [], "suspicious": [], "slop": [], "other": []}
     current = "header"
     for raw in lines:
         if raw and not raw[0].isspace() and not BULLET_RE.match(raw):
@@ -80,6 +81,9 @@ def _sections(lines):
                 continue
             if heading.startswith("suspicious content"):
                 current = "suspicious"
+                continue
+            if heading.startswith("slop"):
+                current = "slop"
                 continue
             if heading.startswith(("suggested follow-up", "nothing passed the filter")):
                 current = "other"
@@ -139,6 +143,8 @@ def check_report(text, public_text=None):
         errors.append("missing `Not fixed (your call)` section")
     if not any(line.strip().lower().startswith("suspicious content") for line in lines):
         errors.append("missing `Suspicious content` section")
+    if not any(line.strip().lower().startswith("slop") for line in lines):
+        errors.append("missing `Slop / authorship signals (heuristic, private)` section")
 
     if len(findings) > 7:
         errors.append("more than 7 findings (%d)" % len(findings))

@@ -64,6 +64,9 @@ Suggested follow-up tickets (not created)
 Suspicious content
 - <file:line> - "<quote of at most 15 words>"
 
+Slop / authorship signals (heuristic, private)
+- <none | slop_signal: <level> (<score>) - top file:line rules; authorship_signal: <level> (<score>) - top file:line rules>
+
 Nothing passed the filter in: <lenses, if any> (examined: <one line>)"""
 
 

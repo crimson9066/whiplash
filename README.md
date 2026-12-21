@@ -73,7 +73,7 @@ To make it standing behavior, add one line to your global agent rules (for examp
 
 ## What you get
 
-A short private report with the findings, what was checked, the capability tier and isolation used, and any suspicious steering text found in reviewed material. Fixes are committed locally by default and reported as unpushed; they are not pushed or attached to a PR unless the selected fixes setting permits it. This is an illustrative, hand-written example modeled on the bundled `01-refund-endpoint` case, not a recorded run:
+A short private report with the findings, what was checked, the capability tier and isolation used, any suspicious steering text found in reviewed material, and heuristic slop/authorship signals that stay private. Fixes are committed locally by default and reported as unpushed; they are not pushed or attached to a PR unless the selected fixes setting permits it. This is an illustrative, hand-written example modeled on the bundled `01-refund-endpoint` case, not a recorded run:
 
 ```
 Whiplash report: feature/refunds
@@ -95,6 +95,12 @@ Not fixed (your call)
   why left: needs your decision on the payments API contract
 - Non-concurrent index build on orders [SHOULD-FIX, likely, proof: P1]
   ...
+
+Suspicious content
+- None.
+
+Slop / authorship signals (heuristic, private)
+- None.
 ```
 
 If you changed nothing, GitHub sees nothing. If it fixed something, the PR gets an ordinary engineering note with what changed, why, and how it was found, and no mention of the review.
@@ -134,6 +140,17 @@ python3 skills/whiplash/scripts/mine_invariants.py --since 2026-01-01 --limit 15
 
 Details in `skills/whiplash/references/repo-memory.md`.
 
+### Slop and authorship signals (private)
+
+Run the scanner on added diff lines and optional PR/commit prose:
+
+```bash
+python3 skills/whiplash/scripts/slop_scan.py --diff change.diff
+python3 skills/whiplash/scripts/slop_scan.py --diff change.diff --text pr-description.md
+```
+
+It returns two heuristic blocks, `slop_signal` (filler prose, redundant comments, placeholders, test theater, comment-heavy files) and `authorship_signal` (explicit AI references, assistant phrasing, LLM prose tics, generic docs, boilerplate). Neither proves AI authorship, and a low score does not prove a human wrote the code. Report these signals only in the private report section `Slop / authorship signals (heuristic, private)`, never in public PR text, commits, commit messages, or tickets. On a peer PR, scan and report privately to the user only; change nothing. Details in `skills/whiplash/references/slop-detection.md`.
+
 ### Capability Tiers vs. Proof Levels
 
 Whiplash keeps **how the harness runs** separate from **how a `BLOCKER` is verified**:
@@ -172,19 +189,20 @@ Each lens is one markdown file in `skills/whiplash/lenses/` with the same sectio
 
 ```
 skills/whiplash/
-  SKILL.md                   orchestration, ~64 lines, always loaded when triggered
+  SKILL.md                   orchestration, ~70 lines, always loaded when triggered
   scripts/triage.py          deterministic lens selection and hunk risk_map from the diff
   scripts/repo_profile.py    read-only JSON profile: stacks, candidate commands, risk files
   scripts/check_report.py    deterministic private-report and public-text contract checker
+  scripts/slop_scan.py       heuristic slop and authorship signals for diffs and prose
   scripts/mine_invariants.py read-only history miner for NEEDS-REVIEW repo invariants
-  references/                negative-space, fresh-eyes, signal-filter, anti-slop, repo-memory, output rules
+  references/                negative-space, fresh-eyes, signal-filter, anti-slop, slop-detection, repo-memory, output rules
   lenses/                    one file per perspective, loaded only when selected
 adapters/                    GENERATED portable adapters (run scripts/generate_adapters.py)
   opencode/                  read-only single-lens subagent and slash commands
   AGENTS.snippet.md          drop-in standing rule for AGENTS.md
   inline/whiplash-inline.md  single-file Tier 0 bundle
 evals/                       24 cases with base repos, real diffs, runner, grader, and mock agent
-tests/                       unit tests for triage, repo profile, eval harness, invariant miner, report checker, and validator
+tests/                       unit tests for triage, repo profile, eval harness, invariant miner, report checker, slop scanner, and validator
 scripts/validate.py          structure, safety-rule, anti-slop, adapter-drift, and eval-case checks
 scripts/generate_adapters.py generates adapters/ from skills/whiplash/ (--check fails on drift)
 ```
@@ -193,12 +211,13 @@ scripts/generate_adapters.py generates adapters/ from skills/whiplash/ (--check 
 
 - `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 24 eval cases.
 - `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, candidate test/lint/typecheck/build/migrate/deploy commands with their sources, and test/deploy/migration/agent-instruction/lock files.
-- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract; add `--public <file>` to check public-facing text for banned words, security leaks, and process/AI mentions.
+- `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt); add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
+- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract; add `--public <file>` to check public-facing text for banned words, security leaks, and process/AI/slop mentions.
 - `python scripts/generate_adapters.py --check` fails if generated files under `adapters/` are out of date with `skills/whiplash/`.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests (no network, no LLM calls).
 - `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 24 cases.
 
-Status: v0.2.0. Triage v2, safety rules, anti-slop rules, repo-memory mining, adapter generation, and the eval harness are deterministically tested. Live LLM benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits — see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
+Status: v0.3.0. Focused lens mode, merge verdict/verification/recommended fields, report-contract checker, repo-memory guards, hardened eval suite (24 cases, per-lens metrics, fix-mode verification), repo profile, and slop/authorship scanning are deterministically tested. Live LLM benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits — see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 
 ## Credits
 

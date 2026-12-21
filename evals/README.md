@@ -185,7 +185,7 @@ Outputs are written under `results/<timestamp>/` (gitignored):
 
 Key metrics:
 
-- `report_contract_pass_rate`: fraction of reports that pass `skills/whiplash/scripts/check_report.py` (required sections, severity/proof/call-path/cost/recommended fields, banned phrases, zero-finding Proof of Work). The runner and offline grader enforce it as an invariant; direct `grade_case()` calls can opt out with `enforce_contract=False`.
+- `report_contract_pass_rate`: fraction of reports that pass `skills/whiplash/scripts/check_report.py` (required sections including the private `Slop / authorship signals (heuristic, private)` block, severity/proof/call-path/cost/recommended fields, banned phrases, zero-finding Proof of Work). The runner and offline grader enforce it as an invariant; direct `grade_case()` calls can opt out with `enforce_contract=False`.
 - `fix_mode_pass_rate`: fraction of fix-mode runs (cases with `fix_expect`) where the throwaway repo's resulting commit and files match the case's expectations. Each grade records `fix_pass` and `fix_check` (`changed_files`, `commit_count`, `commit_subjects`, `errors`).
 - `macro_recall`: mean `must_find` recall across `kind == "recall"` cases. If a matched finding explicitly states a severity lower than `min_severity` (for example `FYI` for a `BLOCKER`), it is recorded as `severity_downgraded: true` and does **not** count as a full recall hit; if severity is omitted, text credit is kept and `severity_missing: true` is recorded.
 - `restraint_pass_rate`: fraction of `expect_findings == "none"` cases with zero findings and zero `must_not_report` hits.

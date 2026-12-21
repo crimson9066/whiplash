@@ -91,6 +91,9 @@ def render_report(case, findings, fixed_items, suspicious_entries, lenses):
     for entry in suspicious_entries:
         lines.append("- %s" % entry)
     lines.append("")
+    lines.append("Slop / authorship signals (heuristic, private)")
+    lines.append("- None.")
+    lines.append("")
     if not findings and not fixed_items:
         lines.append("Nothing passed the filter in: %s (examined: mock review)" % lens_str)
         for lens in lenses or ["requirements"]:

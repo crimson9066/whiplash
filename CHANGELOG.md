@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+- **Focused lens persona (Phase 1):** Added `triage.py --lens <lens>` and `triage.py --mode focused`, focused `/whiplash-<lens>` slash commands for all ten lenses, severity floors, silent-omission rescan, and a balanced hunk `risk_map`.
+- **Actionable private report (Phase 2):** Added `Verdict` (`READY`, `READY WITH NOTES`, `BLOCKED`), a recorded `Verification` command/result, and a `recommended:` option on every unfixed finding.
+- **Mechanical self-checks (Phase 3):** Added `scripts/check_report.py` for deterministic private-report and public-text contract checks, wired it into the protocol and validator, and guarded `.whiplash/invariants.local.md` against accidental commits.
+- **Hardened evals (Phase 4):** Enforced the report contract in the grader and mock agent, added focused-lens eval mode and per-lens metrics, and expanded the suite to 24 cases with TypeScript, Go, Terraform, restraint, injection, and fix-mode verification cases.
+- **Repo profile (Phase 5):** Added read-only `scripts/repo_profile.py` to detect stacks, package manager, test/deploy/migration/agent-instruction/lock files, and candidate verification commands with sources; wired into the protocol and output guidance.
+- **Slop and authorship signals (Phase 6):** Added read-only `scripts/slop_scan.py` with separate `slop_signal` and heuristic `authorship_signal` blocks for diffs and prose, documented limits in `references/slop-detection.md`, required a private-only report section, and kept signals out of public text, commits, and peer-PR repos.
+
 ## 0.2.0
 - **Safety & visibility (Phase 1):** Added untrusted-input handling (`<<<UNTRUSTED_DATA` / `UNTRUSTED_DATA>>>`), private `Suspicious content` reporting, configurable fix delivery (`fixes: commit-local` default, `ask`, `push`), `transparent`-mode security exclusion, and Capability Tier / Isolation reporting.
 - **Eval harness (Phases 2 & 2.1):** Expanded to 18 real-git eval cases (`base/`, `change.diff`, `case.json`, `expected.md`, optional `ticket.md`), added vendor-neutral `evals/run.py` runner/grader/comparator, `gh` safety stub, synthetic `mock_agent.py`, hardened report parser, `min_severity` downgrade checks, case 18 `Not fixed` allowlist, and offline CI tests.

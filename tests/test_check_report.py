@@ -124,6 +124,23 @@ class CheckReportTests(unittest.TestCase):
     def test_valid_report_passes(self):
         self.assertEqual(check_report.check_report(VALID_REPORT), [])
 
+    def test_markdown_section_headings_are_accepted(self):
+        sections = (
+            "Fixed in this PR",
+            "Not fixed (your call)",
+            "Suspicious content",
+            "Slop / authorship signals (heuristic, private)",
+        )
+        for opener, closer in (("**", "**"), ("__", "__"), ("## ", "")):
+            report = VALID_REPORT
+            for section in sections:
+                report = report.replace("\n" + section + "\n", "\n" + opener + section + closer + "\n", 1)
+            self.assertEqual(check_report.check_report(report), [], opener)
+        annotated = VALID_REPORT.replace(
+            "\nFixed in this PR\n", "\n**Fixed in this PR** (one local commit, unpushed)\n", 1
+        )
+        self.assertEqual(check_report.check_report(annotated), [])
+
     def test_zero_finding_report_requires_proof_of_work(self):
         self.assertEqual(check_report.check_report(ZERO_REPORT), [])
         errors = check_report.check_report(ZERO_REPORT.replace(

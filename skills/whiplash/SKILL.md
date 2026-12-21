@@ -3,7 +3,7 @@ name: whiplash
 description: "Adversarial multi-lens self-review of a pull request or branch, run right after a PR is opened or updated and before starting the next ticket. Snaps around to inspect the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer and future maintainer would, and surfaces only production-relevant blind spots, never style nits. Use whenever a PR, branch or diff was just created, pushed or finished; whenever asked to review someone else's PR; and whenever the user says \"what am I missing\", \"review this like other teams would\", \"pre-merge check\", \"blind spots\" or \"whiplash\", even without naming the skill. Private by default: findings go to the user, never to the PR."
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Whiplash

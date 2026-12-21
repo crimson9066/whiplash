@@ -25,7 +25,8 @@ LENS_ORDER = [
 ]
 DEFAULT_MAX_LENSES = 6
 MIN_SCORE = 2  # a lens needs this much evidence to be picked on signals alone
-MAX_RISK_MAP = 30
+MAX_RISK_MAP = 60
+MAX_RISK_PER_LENS = 10  # keep early lenses from starving later ones
 
 DOC_EXT = {".md", ".rst", ".txt", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".ico"}
 DOC_NAMES = {"license", "licence", "changelog", "notice", "authors", "codeowners"}
@@ -400,8 +401,6 @@ def _match_line(key, line, path):
 
 
 def _record_risk(risk_map, seen, path, context, lineno, trigger_kind, lens):
-    if len(risk_map) >= MAX_RISK_MAP:
-        return
     key = (path, context, trigger_kind, lens)
     if key in seen:
         entry = seen[key]
@@ -413,6 +412,10 @@ def _record_risk(risk_map, seen, path, context, lineno, trigger_kind, lens):
             if lineno > hi:
                 entry["_hi"] = lineno
             entry["line_range"] = "%d-%d" % (entry["_lo"], entry["_hi"]) if entry["_lo"] != entry["_hi"] else str(entry["_lo"])
+        return
+    if len(risk_map) >= MAX_RISK_MAP:
+        return
+    if sum(1 for item in risk_map if item["lens"] == lens) >= MAX_RISK_PER_LENS:
         return
     lr = str(lineno) if lineno > 0 else "0"
     entry = {
@@ -520,7 +523,9 @@ def _detect_dict_key_rename(change):
     return changed if changed else None
 
 
-def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_status_records=None):
+def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_status_records=None, focused_lens=None):
+    if focused_lens is not None and focused_lens not in LENS_ORDER:
+        raise ValueError("unknown lens: %s" % focused_lens)
     changes = parse_diff(diff_text)
     if name_status_records:
         apply_name_status(changes, name_status_records)
@@ -749,16 +754,23 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
 
     # selection: up to max_lenses risk lenses, plus conditional requirements outside the cap
     ranked = sorted(LENS_ORDER, key=lambda l: (-s.score(l), LENS_ORDER.index(l)))
-    chosen = [l for l in ranked if l != "requirements" and s.score(l) >= MIN_SCORE]
     note = None
-    if not chosen:
-        weak = [l for l in ranked if l != "requirements" and s.score(l) >= 1][:2]
-        chosen = weak if weak else ["tests"]
-        note = "no strong signals; running the closest weak matches"
-        if "tests" in chosen and not s.reasons["tests"]:
-            s.add("tests", "fallback: default lens when nothing else matched", 1)
-    body = [l for l in ranked if l in chosen and l != "requirements"][:max(0, max_lenses)]
-    selected = body + (["requirements"] if include_requirements else [])
+    if focused_lens:
+        if not s.reasons[focused_lens]:
+            s.add(focused_lens, "focused review requested", 1)
+        selected = [focused_lens]
+        risk_map = [e for e in risk_map if e["lens"] == focused_lens]
+        note = "focused lens: %s" % focused_lens
+    else:
+        chosen = [l for l in ranked if l != "requirements" and s.score(l) >= MIN_SCORE]
+        if not chosen:
+            weak = [l for l in ranked if l != "requirements" and s.score(l) >= 1][:2]
+            chosen = weak if weak else ["tests"]
+            note = "no strong signals; running the closest weak matches"
+            if "tests" in chosen and not s.reasons["tests"]:
+                s.add("tests", "fallback: default lens when nothing else matched", 1)
+        body = [l for l in ranked if l in chosen and l != "requirements"][:max(0, max_lenses)]
+        selected = body + (["requirements"] if include_requirements else [])
     result = {
         "verdict": "review",
         "reason": "code or config changed",
@@ -769,6 +781,8 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
         "not_selected": {l: s.score(l) for l in LENS_ORDER if l not in selected and s.score(l) > 0},
         "risk_map": _finalize_risk_map(risk_map),
     }
+    if focused_lens:
+        result["focused_lens"] = focused_lens
     if note:
         result["note"] = note
     return result
@@ -793,6 +807,7 @@ def main(argv=None):
     ap.add_argument("--base", help="base ref to diff against (default: auto-detect)")
     ap.add_argument("--diff", help="read a unified diff from this file, or '-' for stdin")
     ap.add_argument("--max-lenses", type=int, default=DEFAULT_MAX_LENSES)
+    ap.add_argument("--lens", choices=LENS_ORDER, help="focused mode: select only this lens")
     ticket_group = ap.add_mutually_exclusive_group()
     ticket_group.add_argument("--has-ticket", action="store_true", help="ticket text is present; include requirements lens")
     ticket_group.add_argument("--no-ticket", action="store_true", help="no ticket text; omit requirements lens")
@@ -822,7 +837,7 @@ def main(argv=None):
             return 2
         text = r.stdout
 
-    result = analyze(text, args.max_lenses, has_ticket=has_ticket, name_status_records=name_status_records)
+    result = analyze(text, args.max_lenses, has_ticket=has_ticket, name_status_records=name_status_records, focused_lens=args.lens)
     if base:
         result["base"] = base
     print(json.dumps(result, indent=2))

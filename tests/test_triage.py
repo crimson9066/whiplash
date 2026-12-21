@@ -69,6 +69,35 @@ class TriageCases(unittest.TestCase):
     def test_empty_diff_skips(self):
         self.assertEqual(triage.analyze("")["verdict"], "skip")
 
+    def test_focused_lens_selects_only_that_lens_and_its_risk_map(self):
+        with open(os.path.join(CASES, "01-refund-endpoint", "change.diff"), encoding="utf-8") as f:
+            d = f.read()
+        res = triage.analyze(d, focused_lens="security")
+        self.assertEqual(names(res), ["security"])
+        self.assertEqual(res["focused_lens"], "security")
+        self.assertTrue(res["risk_map"])
+        self.assertTrue(all(e["lens"] == "security" for e in res["risk_map"]))
+        with self.assertRaises(ValueError):
+            triage.analyze(d, focused_lens="not-a-lens")
+
+    def test_risk_map_per_lens_cap_keeps_later_lenses_visible(self):
+        chunks = []
+        for i in range(14):
+            chunks.append(
+                "diff --git a/app/f%d.py b/app/f%d.py\n"
+                "--- a/app/f%d.py\n+++ b/app/f%d.py\n"
+                "@@ -1 +1 @@\n+subprocess.run(cmd, shell=True)\n" % (i, i, i, i)
+            )
+        chunks.append(
+            "diff --git a/migrations/001_idx.sql b/migrations/001_idx.sql\n"
+            "--- a/migrations/001_idx.sql\n+++ b/migrations/001_idx.sql\n"
+            "@@ -1 +1 @@\n+CREATE INDEX idx_a ON orders (a);\n"
+        )
+        res = triage.analyze("".join(chunks))
+        security_entries = [e for e in res["risk_map"] if e["lens"] == "security"]
+        self.assertLessEqual(len(security_entries), triage.MAX_RISK_PER_LENS)
+        self.assertTrue(any(e["lens"] == "data" and e["file"] == "migrations/001_idx.sql" for e in res["risk_map"]))
+
 
 def _make_case_test(case_id, case_data):
     expect = case_data["triage_expect"]

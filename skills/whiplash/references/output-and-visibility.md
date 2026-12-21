@@ -90,6 +90,10 @@ Nothing passed the filter in: <lenses, if any>
 
 Keep it short. Use active voice: what breaks, where, and the smallest fix. Obey the banned-phrase kill rule in `references/anti-slop.md` (`"consider"`, `"might want to"`, `"it's worth noting"`, `"ensure that"`, `"for better readability"`).
 
+## Mechanical report check
+
+Before showing the private report, run `python3 <skill-dir>/scripts/check_report.py` (or pipe the report on stdin). Fix every reported contract error and rerun until it prints `OK`. For any commit message, PR title, PR description, or comment you intend to post, save the text to a temporary file and run `check_report.py <report-file> --public <public-file>`; banned words, security details, and review/AI process mentions fail the check.
+
 ## Limits
 
 One pass, plus one re-check of your own fixes. Then move on.

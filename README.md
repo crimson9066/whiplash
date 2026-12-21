@@ -188,6 +188,7 @@ scripts/generate_adapters.py generates adapters/ from skills/whiplash/ (--check 
 ## Testing and honesty
 
 - `python scripts/validate.py` checks frontmatter, naming, size limits, safety/anti-slop/repo-memory rules, cross-file lens consistency, adapter drift, and all 18 eval cases.
+- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract; add `--public <file>` to check public-facing text for banned words, security leaks, and process/AI mentions.
 - `python scripts/generate_adapters.py --check` fails if generated files under `adapters/` are out of date with `skills/whiplash/`.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests (no network, no LLM calls).
 - `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 18 cases.

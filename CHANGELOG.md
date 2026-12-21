@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Failure capture:** `evals/templates/failure-capture.md` records harness, model, diff, expected finding, and actual output; `evals/new_case.py --capture <file>` validates the diff and writes a new eval case folder with provenance.
 - **Stack packs:** `repo_profile.py` now returns `stack_packs` (`terraform`, `react`, `django`, `kubernetes`), the protocol loads only matching `stacks/<id>.md` files, the inline adapter bundles them, and each pack has an eval case verified against profile detection. Triage now selects `security` for permission-class changes and risky infrastructure settings, and eval fixture copies normalize line endings on Windows.
 - **Evidence verifier:** `check_report.py --root <repo> --diff <diff-file>` now checks each `Not fixed` and `Suspicious content` `file:line` and quoted snippet against the working tree or diff post-image, and rejects paths in `Fixed in this PR` that are not in the diff.
 - **Read-only peer PR mode:** `triage.py --peer --diff <file>` marks peer reviews read-only with `fixes: none`, `check_report.py --peer` rejects fix claims, and the protocol documents fetching a foreign PR diff with `gh pr diff` without checking out the branch.

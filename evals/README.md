@@ -214,6 +214,18 @@ Focused runs output under `<out>/<condition>/lens-<lens>/`, ask the agent for th
 
 ## Adding a case
 
+### Capturing a failure from a live run
+
+Copy `evals/templates/failure-capture.md`, fill it with the harness, model, base tree, diff, expected finding and keywords, and the model's actual output, then run:
+
+```bash
+python evals/new_case.py --capture path/to/failure-capture.md
+```
+
+The command validates the diff against the base tree, refuses to overwrite an existing case, and writes `evals/cases/<case-id>/` with `base/`, `change.diff`, `case.json`, `expected.md`, and the original `failure-capture.md` for provenance. Delete or edit the generated case before running the suite.
+
+### From scratch
+
 1. Create a real temporary git repo with `base/` committed on `main` and the change committed on a branch, then export `git diff --no-color --no-ext-diff main...HEAD` to `evals/cases/<id>/change.diff`.
 2. Do not hand-edit the diff; verify `git apply --check change.diff` passes against `base/`.
 3. Save `base/`, `change.diff`, `case.json`, `expected.md` (with exact diff lines for every `must_find`), and optional `ticket.md`.

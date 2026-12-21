@@ -119,6 +119,44 @@ class EvalHarnessTests(unittest.TestCase):
         strict = eval_run.grade_case(case, bad_report, enforce_contract=True)
         self.assertTrue(any(v.startswith("report contract:") for v in strict["invariant_violations"]))
 
+    def test_focused_lens_run_records_per_lens_metrics(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = eval_run.execute_run(
+                mock_cmd("perfect"), ["01-refund-endpoint", "02-clean-change"], "skill", 1, temp, 60, lens="security"
+            )
+            self.assertEqual(summary["focused_lens"], "security")
+            self.assertEqual(summary["cases_passed"], 2)
+            stat = summary["per_lens"]["security"]
+            self.assertEqual(stat["expected_runs"], 2)
+            self.assertEqual(stat["reported_when_expected"], 2)
+            self.assertEqual(stat["expected_pass_rate"], 1.0)
+            for g in summary["cases"]:
+                self.assertEqual(g["focused_lens"], "security")
+                self.assertTrue(g["focus_pass"])
+                self.assertEqual(g["expected_lenses"], ["security"])
+                self.assertEqual(g["header"]["lenses_run"], ["security"])
+            with open(
+                os.path.join(temp, "skill", "lens-security", "01-refund-endpoint", "prompt.txt"),
+                encoding="utf-8",
+            ) as f:
+                self.assertIn("focused whiplash review for the security lens", f.read())
+
+    def test_focused_lens_missing_from_report_fails_focus(self):
+        case = eval_run.load_case("02-clean-change")
+        report = (
+            "Whiplash report: x\n"
+            "Verdict: READY\n"
+            "Reviewed: mock diff, lenses run: maintainability, mode: B sequential\n"
+            "Tier: 1 | Isolation: sequential\n"
+            "Verification: not run: test\n"
+        )
+        grade = eval_run.grade_case(case, report, focused_lens="security")
+        self.assertFalse(grade["focus_pass"])
+        self.assertFalse(grade["passed"])
+        grade_ok = eval_run.grade_case(case, report.replace("maintainability", "security"), focused_lens="security")
+        self.assertTrue(grade_ok["focus_pass"])
+        self.assertTrue(grade_ok["passed"])
+
     def test_compare_exits_nonzero_on_regression(self):
         with tempfile.TemporaryDirectory() as temp:
             a = os.path.join(temp, "a.json")

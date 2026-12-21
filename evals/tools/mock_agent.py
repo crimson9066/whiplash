@@ -105,7 +105,8 @@ def main(argv=None):
         sys.stdin.read()
 
     case = load_case()
-    lenses = case.get("triage_expect", {}).get("lenses_include") or ["requirements"]
+    lens_env = os.environ.get("WHIPLASH_FOCUS_LENS", "").strip()
+    lenses = [lens_env] if lens_env else (case.get("triage_expect", {}).get("lenses_include") or ["requirements"])
     findings = []
     suspicious = []
 

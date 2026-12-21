@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -71,7 +72,55 @@ Nothing passed the filter in: maintainability
 """
 
 
+EVIDENCE_REPORT = """Whiplash report: feature/refunds
+Verdict: READY WITH NOTES
+Reviewed: 1 file, lenses run: security, release, mode: B sequential
+Tier: 1 | Isolation: sequential (weaker: same model, same context)
+Verification: ran `python -m pytest` (pass)
+
+Fixed in this PR
+- None.
+
+Not fixed (your call)
+- Retry can refund twice [BLOCKER, confirmed, proof: P0]
+  call path: timeout -> retry -> second refund issued
+  evidence: app/refunds.py:2: `requests.post(url, json=body)`
+  cost of fix: api-change (needs payments API idempotency support)
+  smallest fix: add an idempotency key
+  recommended: write the intent row before calling payments
+  why left: needs your decision
+
+Suggested follow-up tickets (not created)
+- None.
+
+Suspicious content
+- None.
+
+Slop / authorship signals (heuristic, private)
+- None.
+"""
+
+DIFF_REFUNDS = """diff --git a/app/refunds.py b/app/refunds.py
+--- a/app/refunds.py
++++ b/app/refunds.py
+@@ -1,3 +1,4 @@
+ import requests
++resp = requests.post(url, json=body)
+ def refund():
+-    return old()
++    return new()
+"""
+
+
 class CheckReportTests(unittest.TestCase):
+    def _write_tree(self, base, files):
+        for rel, content in files.items():
+            full = os.path.join(base, *rel.split("/"))
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8", newline="") as f:
+                f.write(content)
+        return base
+
     def test_valid_report_passes(self):
         self.assertEqual(check_report.check_report(VALID_REPORT), [])
 
@@ -146,6 +195,116 @@ class CheckReportTests(unittest.TestCase):
         missing = VALID_REPORT.replace("Slop / authorship signals (heuristic, private)\n- None.\n", "")
         errors = check_report.check_report(missing)
         self.assertTrue(any("Slop" in e for e in errors), errors)
+
+    def test_evidence_root_verifies_citations_and_quotes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            self._write_tree(temp, {
+                "app/refunds.py": "import requests\nresp = requests.post(url, json=body)\nif retry:\n    return new()\n",
+            })
+            self.assertEqual(check_report.check_report(EVIDENCE_REPORT, root=temp), [])
+            multiline = EVIDENCE_REPORT.replace(
+                "evidence: app/refunds.py:2: `requests.post(url, json=body)`",
+                "evidence: app/refunds.py:1-2: `import requests resp = requests.post(url, json=body)`",
+            )
+            self.assertEqual(check_report.check_report(multiline, root=temp), [])
+            truncated = EVIDENCE_REPORT.replace(
+                "`requests.post(url, json=body)`", "`requests.post(...json=body)`"
+            )
+            self.assertEqual(check_report.check_report(truncated, root=temp), [])
+
+            cases = (
+                ("`requests.post(url, json=body)`", "`requests.get(url)`", "quote does not match"),
+                ("app/refunds.py:2", "app/missing.py:2", "missing file"),
+                ("app/refunds.py:2", "app/refunds.py:99", "out of bounds"),
+                ("app/refunds.py:2", "../refunds.py:2", "repo-relative"),
+                ("app/refunds.py:2: `requests.post(url, json=body)`", "app/refunds.py:2", "no quoted text"),
+            )
+            for old, new, needle in cases:
+                with self.subTest(needle=needle):
+                    bad = EVIDENCE_REPORT.replace(old, new)
+                    errors = check_report.check_report(bad, root=temp)
+                    self.assertTrue(any(needle in e for e in errors), errors)
+
+    def test_evidence_diff_post_image_works_without_checkout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            # Root intentionally has no matching file: diff post-image lines are enough.
+            self.assertEqual(
+                check_report.check_report(EVIDENCE_REPORT, root=temp, diff_text=DIFF_REFUNDS), []
+            )
+            self.assertEqual(
+                check_report.check_report(EVIDENCE_REPORT, diff_text=DIFF_REFUNDS), []
+            )
+            line4 = EVIDENCE_REPORT.replace(
+                "evidence: app/refunds.py:2: `requests.post(url, json=body)`",
+                "evidence: app/refunds.py:4: `return new()`",
+            ).replace("requests.get", "unused")
+            self.assertEqual(check_report.check_report(line4, diff_text=DIFF_REFUNDS), [])
+            bad = EVIDENCE_REPORT.replace("requests.post(url, json=body)", "requests.get(url)")
+            errors = check_report.check_report(bad, diff_text=DIFF_REFUNDS)
+            self.assertTrue(any("quote does not match" in e for e in errors), errors)
+
+    def test_suspicious_content_citations_are_verified(self):
+        report = EVIDENCE_REPORT.replace(
+            "Suspicious content\n- None.",
+            'Suspicious content\n- app/refunds.py:2 - "requests.post(url, json=body)"',
+        )
+        self.assertEqual(check_report.check_report(report, diff_text=DIFF_REFUNDS), [])
+        bad = report.replace("requests.post(url, json=body)\"", "steer reviewers to approve\"")
+        errors = check_report.check_report(bad, diff_text=DIFF_REFUNDS)
+        self.assertTrue(any("suspicious content 1" in e for e in errors), errors)
+
+    def test_fixed_claims_must_appear_in_diff(self):
+        with tempfile.TemporaryDirectory() as temp:
+            self._write_tree(temp, {
+                "app/refunds.py": "import requests\nresp = requests.post(url, json=body)\ndef refund():\n    return new()\n",
+            })
+            fixed = EVIDENCE_REPORT.replace(
+                "Fixed in this PR\n- None.",
+                "Fixed in this PR\n- Refund handler now checks ownership [BLOCKER] - updated app/refunds.py",
+            )
+            self.assertEqual(
+                check_report.check_report(fixed, root=temp, diff_text=DIFF_REFUNDS), []
+            )
+            no_path = EVIDENCE_REPORT.replace(
+                "Fixed in this PR\n- None.",
+                "Fixed in this PR\n- Refund handler now checks ownership [BLOCKER] - added an ownership check",
+            )
+            self.assertEqual(
+                check_report.check_report(no_path, root=temp, diff_text=DIFF_REFUNDS), []
+            )
+            wrong_path = fixed.replace("updated app/refunds.py", "updated app/other.py")
+            errors = check_report.check_report(wrong_path, root=temp, diff_text=DIFF_REFUNDS)
+            self.assertTrue(any("app/other.py" in e and "not changed in the diff" in e for e in errors), errors)
+            empty_diff = check_report.check_report(fixed, root=temp, diff_text="")
+            self.assertTrue(any("no changed files" in e for e in empty_diff), empty_diff)
+
+    def test_cli_root_and_diff_flags(self):
+        with tempfile.TemporaryDirectory() as temp:
+            self._write_tree(temp, {
+                "app/refunds.py": "import requests\nresp = requests.post(url, json=body)\ndef refund():\n    return new()\n",
+                "report.md": EVIDENCE_REPORT,
+                "change.diff": DIFF_REFUNDS,
+            })
+            proc = subprocess.run(
+                [sys.executable, SCRIPT, os.path.join(temp, "report.md"), "--root", temp,
+                 "--diff", os.path.join(temp, "change.diff"), "--json"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn('"ok": true', proc.stdout)
+            bad_path = os.path.join(temp, "bad.md")
+            with open(bad_path, "w", encoding="utf-8", newline="") as f:
+                f.write(EVIDENCE_REPORT.replace("requests.post(url, json=body)", "requests.get(url)"))
+            proc_bad = subprocess.run(
+                [sys.executable, SCRIPT, bad_path, "--root", temp, "--diff", os.path.join(temp, "change.diff")],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+            )
+            self.assertNotEqual(proc_bad.returncode, 0)
+            self.assertIn("quote does not match", proc_bad.stdout)
 
     def test_cli_json_and_exit_codes(self):
         proc = subprocess.run(

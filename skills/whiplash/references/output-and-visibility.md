@@ -99,7 +99,7 @@ Run `python3 <skill-dir>/scripts/slop_scan.py --diff <diff-file>` (optionally re
 
 ## Mechanical report check
 
-Before showing the private report, run `python3 <skill-dir>/scripts/check_report.py` (or pipe the report on stdin). Fix every reported contract error and rerun until it prints `OK`. For any commit message, PR title, PR description, or comment you intend to post, save the text to a temporary file and run `check_report.py <report-file> --public <public-file>`; banned words, security details, and review/AI process mentions fail the check.
+Before showing the private report, save the reviewed diff and run `python3 <skill-dir>/scripts/check_report.py <report-file> --root <repo> --diff <diff-file>` (or pipe the report on stdin). Fix every contract or evidence error and rerun until it prints `OK`. The verifier checks each `Not fixed` and `Suspicious content` `file:line` and quote against the working tree or the diff post-image, and rejects paths in `Fixed in this PR` that are not in the diff. Drop a finding whose citation cannot be verified; never invent or adjust a quote to pass. For any commit message, PR title, PR description, or comment you intend to post, save the text to a temporary file and run `check_report.py <report-file> --public <public-file>`; banned words, security details, and review/AI process mentions fail the check.
 
 ## Limits
 

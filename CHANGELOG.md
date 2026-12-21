@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Evidence verifier:** `check_report.py --root <repo> --diff <diff-file>` now checks each `Not fixed` and `Suspicious content` `file:line` and quoted snippet against the working tree or diff post-image, and rejects paths in `Fixed in this PR` that are not in the diff.
+
 ## 0.3.0
 - **Focused lens persona (Phase 1):** Added `triage.py --lens <lens>` and `triage.py --mode focused`, focused `/whiplash-<lens>` slash commands for all ten lenses, severity floors, silent-omission rescan, and a balanced hunk `risk_map`.
 - **Actionable private report (Phase 2):** Added `Verdict` (`READY`, `READY WITH NOTES`, `BLOCKED`), a recorded `Verification` command/result, and a `recommended:` option on every unfixed finding.

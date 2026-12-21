@@ -204,7 +204,7 @@ skills/whiplash/                 all branches
   SKILL.md                       orchestration, about 70 lines, always loaded when triggered
   scripts/triage.py              deterministic lens selection and hunk risk_map from the diff
   scripts/repo_profile.py        read-only JSON profile: stacks, candidate commands, risk files
-  scripts/check_report.py        deterministic private-report and public-text contract checker
+  scripts/check_report.py        deterministic private-report, evidence, and public-text checker
   scripts/slop_scan.py           heuristic slop and authorship signals for diffs and prose
   scripts/mine_invariants.py     read-only history miner for NEEDS-REVIEW repo invariants
   references/                    negative-space, fresh-eyes, signal-filter, anti-slop, slop-detection, repo-memory, output rules
@@ -231,7 +231,7 @@ Run these checks from the full tree on `dev` or `staging`:
 - `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 24 cases.
 - `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, candidate test, lint, typecheck, build, migrate, and deploy commands with their sources, plus test, deploy, migration, agent-instruction, and lock files.
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
-- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. Add `--public <file>` to check public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
+- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. Add `--root <repo> --diff <diff-file>` to verify every evidenced `file:line` and quote against the working tree or diff and confirm paths in `Fixed in this PR` appear in the diff. Add `--public <file>` to check public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
 Status: v0.3.0. Focused lens mode, report verdict, verification and recommended fields, the report-contract checker, repo-memory guards, the hardened eval suite (24 cases, per-lens metrics, fix-mode verification), the repo profile, and slop and authorship scanning are tested deterministically. Live model benchmarking (`evals/baselines/v0.1.0.md` and `v0.2.0` comparison) runs locally with your own model and credits; see `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 

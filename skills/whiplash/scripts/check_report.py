@@ -4,10 +4,16 @@
 Usage:
     python3 check_report.py report.md
     python3 check_report.py --file report.md --public public-note.txt
+    python3 check_report.py report.md --root . --diff change.diff
     cat report.md | python3 check_report.py --json
+
+With --root and/or --diff, evidence citations (file:line and quote) are checked
+against the working tree and the diff post-image, and Fixed-in-this-PR paths
+must appear in the diff.
 """
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -37,6 +43,17 @@ PUBLIC_SECURITY_RE = re.compile(r"\b(vulnerability|exploit|attacker|bypass|leak|
 PUBLIC_PROCESS_RE = re.compile(
     r"\b(whiplash|lenses?|personas?|review\s+process|multi-perspective|self-review|ai|llm|agent|"
     r"slop|authorship|ai-generated|ai-written|machine-generated)\b|co-authored-by\s*:",
+    re.I,
+)
+CITATION_RE = re.compile(
+    r"(?P<path>[A-Za-z0-9_.][A-Za-z0-9_./\\-]*):(?P<start>\d+)(?:-(?P<end>\d+))?"
+)
+DIFF_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+FIXED_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+"
+    r"|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+\.(?:py|pyi|js|jsx|ts|tsx|mjs|cjs|go|rs|java|kt|kts|rb|php|"
+    r"cs|fs|vb|c|h|cc|cpp|hpp|swift|dart|scala|sql|sh|bash|ps1|md|mdx|rst|txt|json|jsonc|"
+    r"yaml|yml|toml|ini|cfg|env|tf|tfvars|hcl|xml|html|css|scss|vue|svelte|lock)\b",
     re.I,
 )
 
@@ -115,7 +132,197 @@ def _bullets(lines):
     return [b for b in bullets if not PLACEHOLDER_RE.match(b.strip())]
 
 
-def check_report(text, public_text=None):
+def _parse_diff(text):
+    """Return (changed_paths, post_lines) for a unified diff.
+
+    post_lines maps a post-image path to {line_number: text} for added and
+    context lines, so evidence can be checked against a peer PR diff without
+    checking out that PR.
+    """
+    paths = []
+    post = {}
+    current = None
+    new_line = 0
+    old_rem = 0
+    new_rem = 0
+    in_hunk = False
+    skip = False
+    for raw in text.splitlines():
+        if raw.startswith("diff --git "):
+            current = None
+            in_hunk = False
+            skip = False
+            continue
+        if in_hunk:
+            if not raw or raw.startswith("\\"):
+                continue
+            if raw.startswith("+"):
+                if new_rem > 0:
+                    post.setdefault(current, {})[new_line] = raw[1:]
+                    new_line += 1
+                    new_rem -= 1
+                if old_rem <= 0 and new_rem <= 0:
+                    in_hunk = False
+                continue
+            if raw.startswith("-"):
+                old_rem -= 1
+                if old_rem <= 0 and new_rem <= 0:
+                    in_hunk = False
+                continue
+            if raw.startswith(" "):
+                if new_rem > 0:
+                    post.setdefault(current, {})[new_line] = raw[1:]
+                    new_line += 1
+                    new_rem -= 1
+                old_rem -= 1
+                if old_rem <= 0 and new_rem <= 0:
+                    in_hunk = False
+                continue
+            in_hunk = False
+        if raw.startswith("+++ "):
+            path = raw[4:].strip()
+            if path.startswith('"') and path.endswith('"'):
+                path = path[1:-1]
+            if path == "/dev/null":
+                current = None
+                skip = True
+            else:
+                if path.startswith("b/"):
+                    path = path[2:]
+                current = path.replace("\\", "/")
+                skip = False
+                if current not in paths:
+                    paths.append(current)
+            continue
+        m = DIFF_HUNK_RE.match(raw)
+        if m and current and not skip:
+            old_rem = int(m.group(2)) if m.group(2) is not None else 1
+            new_line = int(m.group(3))
+            new_rem = int(m.group(4)) if m.group(4) is not None else 1
+            in_hunk = True
+    return paths, post
+
+
+def _normalize(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _strip_quote_wrappers(text):
+    q = text.strip()
+    for wrapper in ("`", '"', "'"):
+        if q.startswith(wrapper):
+            end = q.rfind(wrapper)
+            if end > 0:
+                return q[1:end].strip()
+    return q
+
+
+def _contains_segments(text, segments):
+    pos = 0
+    for seg in segments:
+        idx = text.find(seg, pos)
+        if idx < 0:
+            return False
+        pos = idx + len(seg)
+    return True
+
+
+def _check_citation(label, raw, root, post_lines):
+    errors = []
+    m = CITATION_RE.search(raw)
+    if not m:
+        return ["%s evidence has no file:line citation: %s" % (label, raw.strip()[:100])]
+    path = m.group("path").replace("\\", "/")
+    if path.startswith("./"):
+        path = path[2:]
+    if path.startswith("/") or re.match(r"^[A-Za-z]:", path) or ".." in path.split("/"):
+        return ["%s evidence path must be repo-relative: %s" % (label, path)]
+    start = int(m.group("start"))
+    end = int(m.group("end") or start)
+    if end < start:
+        return ["%s evidence line range is reversed: %s:%d-%d" % (label, path, start, end)]
+    rest = re.sub(r"^[\s:\-]+", "", raw[m.end():])
+    quote = _strip_quote_wrappers(rest)
+    if not quote:
+        return ["%s evidence %s:%d has no quoted text" % (label, path, start)]
+    segments = [_normalize(seg) for seg in re.split(r"\.\.\.|…", quote)]
+    segments = [seg for seg in segments if seg]
+    sources = []
+    if root:
+        full = os.path.join(root, *path.split("/"))
+        if os.path.isfile(full):
+            try:
+                with open(full, encoding="utf-8", errors="replace") as f:
+                    sources.append(("working tree", f.read().splitlines()))
+            except OSError:
+                pass
+    diff_lines = post_lines.get(path)
+    if diff_lines:
+        sources.append(("diff", diff_lines))
+    if not sources:
+        return ["%s evidence cites missing file: %s" % (label, path)]
+    located = False
+    out_of_range = False
+    for kind, src in sources:
+        if isinstance(src, list):
+            if end > len(src) or start < 1:
+                out_of_range = True
+                continue
+            range_text = " ".join(src[start - 1:end])
+        else:
+            if start not in src or start < 1:
+                out_of_range = True
+                continue
+            picked = [src[n] for n in range(start, end + 1) if n in src]
+            range_text = " ".join(picked)
+        if _contains_segments(_normalize(range_text), segments):
+            located = True
+            break
+    if not located:
+        if out_of_range:
+            errors.append("%s evidence line range out of bounds: %s:%d-%d" % (label, path, start, end))
+        else:
+            errors.append(
+                "%s evidence %s:%d-%d quote does not match cited lines: %s"
+                % (label, path, start, end, quote[:80])
+            )
+    return errors
+
+
+def _verify_evidence(text, root=None, diff_text=None):
+    lines = _plain_lines(text)
+    sections = _sections(lines)
+    errors = []
+    post_lines = {}
+    changed = []
+    if diff_text is not None:
+        changed, post_lines = _parse_diff(diff_text)
+    for idx, finding in enumerate(_bullets(sections["not_fixed"]), 1):
+        for raw in re.findall(r"(?im)^\s*evidence\s*:\s*(.+)$", finding):
+            errors.extend(_check_citation("not-fixed finding %d" % idx, raw, root, post_lines))
+    for idx, item in enumerate(_bullets(sections["suspicious"]), 1):
+        errors.extend(_check_citation("suspicious content %d" % idx, item, root, post_lines))
+    fixed = _bullets(sections["fixed"])
+    if diff_text is not None and fixed:
+        changed_set = set(changed)
+        if not changed_set:
+            errors.append("report lists fixes in Fixed in this PR but the diff has no changed files")
+        for idx, finding in enumerate(fixed, 1):
+            tokens = sorted(set(m.group(0) for m in FIXED_PATH_RE.finditer(finding)))
+            for token in tokens:
+                norm = token.replace("\\", "/")
+                if norm.startswith("./"):
+                    norm = norm[2:]
+                if norm in changed_set:
+                    continue
+                errors.append(
+                    "Fixed in this PR item %d mentions %s which is not changed in the diff"
+                    % (idx, norm)
+                )
+    return errors
+
+
+def check_report(text, public_text=None, root=None, diff_text=None):
     lines = _plain_lines(text)
     sections = _sections(lines)
     header_text = "\n".join(sections["header"])
@@ -191,6 +398,9 @@ def check_report(text, public_text=None):
                 if m:
                     errors.append("public text %s %r in: %s" % (kind, m.group(0), line.strip()[:120]))
 
+    if root is not None or diff_text is not None:
+        errors.extend(_verify_evidence(text, root=root, diff_text=diff_text))
+
     return errors
 
 
@@ -199,6 +409,8 @@ def main(argv=None):
     ap.add_argument("report", nargs="?", help="report file, or '-' for stdin (default)")
     ap.add_argument("--file", dest="file_path", help="report file")
     ap.add_argument("--public", help="optional public-facing text to check for leaks")
+    ap.add_argument("--root", help="repository root used to verify evidence citations")
+    ap.add_argument("--diff", dest="diff_path", help="unified diff of the reviewed change")
     ap.add_argument("--json", action="store_true", help="print JSON result")
     args = ap.parse_args(argv)
 
@@ -212,7 +424,12 @@ def main(argv=None):
     if args.public:
         with open(args.public, encoding="utf-8", errors="replace") as f:
             public_text = f.read()
-    errors = check_report(text, public_text=public_text)
+    root = os.path.abspath(args.root) if args.root else None
+    diff_text = None
+    if args.diff_path:
+        with open(args.diff_path, encoding="utf-8", errors="replace") as f:
+            diff_text = f.read()
+    errors = check_report(text, public_text=public_text, root=root, diff_text=diff_text)
     if args.json:
         sys.stdout.write(json.dumps({"ok": not errors, "errors": errors}, indent=2) + "\n")
     elif errors:

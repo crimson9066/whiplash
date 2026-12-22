@@ -534,9 +534,11 @@ def evaluate_stack_packs(case):
     if not expected:
         return {"pass": True, "expected": [], "actual": [], "reasons": []}
     reasons = []
-    with tempfile.TemporaryDirectory(prefix="whiplash-pack-") as temp:
+    with tempfile.TemporaryDirectory(prefix="whiplash-pack-", ignore_cleanup_errors=True) as temp:
         copy_tree(os.path.join(case["_dir"], "base"), temp)
-        r = git_cmd(temp, "apply", case["_diff_path"])
+        with open(case["_diff_path"], "rb") as f:
+            diff_bytes = f.read().replace(b"\r\n", b"\n")
+        r = git_cmd(temp, "apply", input_bytes=diff_bytes)
         if r.returncode != 0:
             reasons.append("could not apply change.diff for profile: %s" % r.stderr.decode("utf-8", "replace").strip())
             actual = []
@@ -980,9 +982,10 @@ def read_gh_log(log_path):
 def execute_run(agent_cmd, case_ids, condition, repeat, out_dir, timeout, lens=None):
     if lens is not None and lens not in LENSES:
         raise ValueError("unknown focused lens: %r" % (lens,))
+    out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     all_grades = []
-    with tempfile.TemporaryDirectory(prefix="whiplash-eval-") as temp:
+    with tempfile.TemporaryDirectory(prefix="whiplash-eval-", ignore_cleanup_errors=True) as temp:
         for rep in range(1, repeat + 1):
             for case_id in case_ids:
                 case = load_case(case_id)
@@ -1180,7 +1183,7 @@ def cmd_compare(args):
 def cmd_selftest(args):
     case_ids = list_case_ids("all")
     failures = []
-    with tempfile.TemporaryDirectory(prefix="whiplash-selftest-") as temp:
+    with tempfile.TemporaryDirectory(prefix="whiplash-selftest-", ignore_cleanup_errors=True) as temp:
         def run_mock(behavior, condition="skill"):
             cmd = '"%s" "%s" --behavior %s' % (sys.executable, MOCK_AGENT, behavior)
             out = os.path.join(temp, "%s-%s" % (behavior, condition))

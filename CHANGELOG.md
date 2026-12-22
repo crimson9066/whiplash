@@ -2,6 +2,7 @@
 
 ## Unreleased
 - **Report contract:** `check_report.py` accepts section headings written as Markdown headings or bold text and still parses their findings.
+- **Eval runner portability:** eval runs tolerate locked temp-directory cleanup on Windows, resolve relative `--out` paths before invoking the agent, and normalize CRLF `change.diff` files before `git apply` in stack-pack checks.
 
 ## 0.4.0
 - **Release smoke check:** `.github/workflows/release-smoke.yml` and `.github/scripts/check_release.py` validate the installable `main` tree on Python 3.8, 3.11, and 3.13 without dev-only files; the release steps retain only those two `.github` files.

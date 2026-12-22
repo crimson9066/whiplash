@@ -4,11 +4,11 @@ Thanks for helping. The bar for this project is signal over volume, so the most 
 
 ## Add or improve a lens
 
-1. Copy `skills/whiplash/lenses/_TEMPLATE.md` to `lenses/<name>.md` (lowercase, hyphens).
-2. Write patterns as a concrete trigger and outcome ("X leads to Y"), not topics ("consider security").
-3. Fill "Do not report" honestly. Naming the noise a role is tempted to produce is half the value.
-4. Add a row to the lens table in `skills/whiplash/SKILL.md`, add the name to `LENS_ORDER`, and add at least one `s.add(...)` trigger in `scripts/triage.py` (`scripts/validate.py` enforces all three).
-5. Add or extend an eval case showing the lens finding something real.
+1) Copy `skills/whiplash/lenses/_TEMPLATE.md` to `lenses/<name>.md` (lowercase, hyphens).
+2) Write patterns as a concrete trigger and outcome ("X leads to Y"), not topics ("consider security").
+3) Fill in the "Do not report" section with the noise a role is tempted to produce, because naming that noise is half the value.
+4) Add a row to the lens table in `skills/whiplash/SKILL.md`, add the name to `LENS_ORDER`, and add at least one `s.add(...)` trigger in `scripts/triage.py` (`scripts/validate.py` enforces all three).
+5) Add or extend an eval case showing the lens finding something real.
 
 ## Add an eval case
 
@@ -16,7 +16,7 @@ See `evals/README.md`. Cases where the correct output is silence are as welcome 
 
 ## Change the filter or the protocol
 
-These are the load-bearing parts. Explain in the PR what failure you observed (model, harness, diff) and what changed in behavior after. Evidence beats opinion here.
+These are the core parts. Explain in the PR what failure you observed (model, harness, diff) and what changed in behavior after. Evidence beats opinion here.
 Do not weaken the safety rules without an explicit discussion.
 
 ## Before opening a PR
@@ -24,6 +24,7 @@ Do not weaken the safety rules without an explicit discussion.
 ```bash
 python scripts/validate.py
 python scripts/generate_adapters.py --check
+python scripts/security_scan.py
 python -m unittest discover -s tests -v
 python evals/run.py selftest
 ```
@@ -40,9 +41,9 @@ Keep `SKILL.md` under 100 lines and the lens files focused. Prefer explaining wh
 
 - `dev` is the integration branch with the full source tree.
 - `staging` mirrors the validated release candidate with the full source tree.
-- `main` ships the installable release: `skills/whiplash/`, `adapters/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `.gitignore`, and the self-contained release smoke check (`.github/workflows/release-smoke.yml`, `.github/scripts/check_release.py`).
+- `main` ships the installable release: `skills/whiplash/`, `adapters/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `SECURITY.md`, `.gitignore`, and the self-contained release smoke check (`.github/workflows/release-smoke.yml`, `.github/scripts/check_release.py`).
 
-Runtime scripts inside `skills/whiplash/scripts/` belong on `main`. Tests, evals, the validator, the adapter generator, contributor notes, and the dev CI workflow stay on `dev` and `staging`. Publish a release from a clean, tested `dev`:
+Runtime scripts inside `skills/whiplash/scripts/` belong on `main`. Tests, evals, the validator, the adapter generator, contributor notes, and the dev CI workflow stay on `dev` and `staging`. Publish a release from a tested `dev` branch with no uncommitted changes:
 
 ```bash
 git checkout staging
@@ -50,7 +51,7 @@ git merge --ff-only dev
 git push origin staging
 
 git checkout main
-git checkout staging -- README.md CHANGELOG.md LICENSE .gitignore skills adapters .github/workflows/release-smoke.yml .github/scripts/check_release.py
+git checkout staging -- README.md CHANGELOG.md LICENSE SECURITY.md .gitignore skills adapters .github/workflows/release-smoke.yml .github/scripts/check_release.py
 git rm -r --ignore-unmatch evals tests scripts .github/workflows/validate.yml CONTRIBUTING.md
 python .github/scripts/check_release.py
 git add -A
@@ -62,10 +63,29 @@ git checkout dev
 
 Update the version in `skills/whiplash/SKILL.md`, `README.md`, and `CHANGELOG.md` before tagging.
 
+## CI and branch protection
+
+`validate.yml` runs on pushes and pull requests to `dev` and `staging`:
+
+- `validate` on Python 3.8, 3.11, and 3.13 runs the validator, adapter drift check, runtime security scan, full unit tests, and eval selftest.
+- `security` runs Bandit on all Python files at medium and high severity, plus zizmor on the GitHub Actions workflows.
+
+`release-smoke.yml` runs on pushes to `main`, pull requests targeting `main`, and `v*` tags:
+
+- `release-smoke` validates the installable tree on Python 3.8, 3.11, and 3.13.
+- `release-security` runs Bandit on the shipped runtime scripts and zizmor on the release workflow.
+
+Configure branch protection in GitHub with these required checks:
+
+- `dev` and `staging`: `validate (3.8)`, `validate (3.11)`, `validate (3.13)`, and `security`.
+- `main`: `release-smoke (3.8)`, `release-smoke (3.11)`, `release-smoke (3.13)`, and `release-security`.
+
+Require a pull request before merging, require branches to be up to date, dismiss stale approvals, and block force pushes. Enable secret scanning with push protection, private vulnerability reporting, and Dependabot alerts in the repository settings. CI uses read-only `GITHUB_TOKEN` permissions and pinned action commits.
+
 ### Windows notes
 
-POSIX is the primary runtime; Windows works best-effort. CI runs on `ubuntu-latest` across Python 3.8, 3.11, and 3.13: `validate` on `dev` and `staging`, and `release-smoke` on `main`. On Windows, use `python` instead of `python3` if `python3` points to the Microsoft Store stub. A `evals/tools/gh.cmd` shim is included alongside the POSIX `evals/tools/gh` stub. Some restricted Windows sandboxes block MSYS2 `sh.exe` during local `git push` in eval harness tests; run tests outside that restriction when exercising bare-origin push checks.
+POSIX is the primary runtime; Windows works best-effort. On Windows, use `python` instead of `python3` if `python3` points to the Microsoft Store stub. A `evals/tools/gh.cmd` shim is included alongside the POSIX `evals/tools/gh` stub. Some restricted Windows sandboxes block MSYS2 `sh.exe` during local `git push` in eval harness tests; run tests outside that restriction when exercising bare-origin push checks.
 
 ## Security
 
-Skills are instructions that agents with repo access will follow. Do not add scripts that make network calls, read credentials or write outside the repo. Report vulnerabilities privately through GitHub security advisories.
+Skills are instructions that agents with repo access will follow. Do not add scripts that make network calls, read credentials or write outside the repo. `scripts/security_scan.py` enforces these limits on shipped runtime scripts, and Bandit and zizmor run in CI. Report vulnerabilities privately through GitHub security advisories as described in `SECURITY.md`.

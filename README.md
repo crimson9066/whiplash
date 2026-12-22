@@ -11,7 +11,7 @@
 
 **Look at your own work from behind.**
 
-Whiplash is an agent skill that runs a pull request review right after the PR is opened or updated, before the next ticket starts. Reviewing the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer, and future maintainer, it reports defects with production stakes, fixes what is in scope, and keeps the report private. It is built for agents that open lots of PRs and are never the best judge of their own work.
+Whiplash is an agent skill for post-PR review. It runs after a PR is opened or updated, before the next ticket starts, and reviews the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer, and future maintainer. It reports defects with production stakes, fixes what is in scope, and keeps the report private.
 
 ## How it works
 
@@ -34,7 +34,9 @@ Whiplash is an agent skill that runs a pull request review right after the PR is
  fix in-scope issues, verify the diff, report the rest privately to you
 ```
 
-Whiplash reports only defects with production stakes. Each lens runs without the author's reasoning, and the report stays private by default. The always-loaded instructions stay short; a deterministic script chooses the lenses, so a typo fix costs nothing and a migration gets the DBA.
+Each lens runs without the author's reasoning. A deterministic script chooses the lenses from the diff, so a typo fix stays cheap and a migration gets the DBA. The always-loaded instructions stay short; references, lens files, and stack packs load on demand.
+
+`triage.py` also returns a `review_budget` hint. It suggests `light` for small test, maintainability, or architecture changes, `standard` for most changes, and `deep` for strong signals, four or more risk lenses, large diffs, migrations or deploy files, and removed high-risk logic. The hint changes review depth and isolation, never the selected lenses.
 
 ## Install
 
@@ -51,6 +53,7 @@ The skill follows the [Agent Skills specification](https://agentskills.io/specif
 | Harness or agent | Install | Notes |
 |---|---|---|
 | Claude Code, Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI, Cline, Windsurf, Roo Code, Continue, and other Agent Skills harnesses | `npx skills add crimson9066/whiplash -g` | The `skills` CLI detects installed agents and writes the skill to each agent's skills directory. Use project install without `-g` to commit `.agents/skills/` or the harness-specific folder. |
+| Antigravity | `npx skills add crimson9066/whiplash -g`, or copy `skills/whiplash/` to `.agents/skills/whiplash/` or `~/.gemini/config/skills/whiplash/` | Antigravity loads workspace and global `.agents/skills/` folders and exposes the skill as `/whiplash`. |
 | Any harness using the universal skills folder | Copy `skills/whiplash/` to `.agents/skills/whiplash/` or `~/.agents/skills/whiplash/` | Use the project folder for one repository or the home folder for every project. OpenCode, Codex, Cursor, Antigravity, Amp, and others read these locations. |
 | OpenCode manual setup | Copy `skills/whiplash/` to `~/.config/opencode/skills/whiplash/` or `.opencode/skills/whiplash/` | Optional: copy `adapters/opencode/whiplash-reviewer.md` to `~/.config/opencode/agents/` for the read-only single-lens subagent, and copy `adapters/opencode/commands/*.md` to `~/.config/opencode/commands/` or `.opencode/commands/` for `/whiplash` and `/whiplash-<lens>` (the legacy `command/` directory is also discovered). |
 | Claude Code manual setup | Copy `skills/whiplash/` to `~/.claude/skills/whiplash/` or `.claude/skills/whiplash/` | Paste `adapters/AGENTS.snippet.md` into `CLAUDE.md` if you want the review as a standing rule. |
@@ -63,11 +66,13 @@ Requirements: Python 3.8 or newer and `git` for the scripted tiers. Examples sho
 
 ## Branches and releases
 
-- `main` ships the installable release: `skills/whiplash/` with its runtime scripts, `adapters/`, `README.md`, `CHANGELOG.md`, `LICENSE`, and `.gitignore`. `npx skills add crimson9066/whiplash` installs from this branch.
+- `main` ships the installable release: `skills/whiplash/` with its runtime scripts, `adapters/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `SECURITY.md`, and `.gitignore`. `npx skills add crimson9066/whiplash` installs from this branch.
 - `staging` holds the latest release candidate with the full repository.
 - `dev` is the integration branch with the full repository.
 
 Tests, evals, the validator, the adapter generator, and the dev CI workflow live on `dev` and `staging`. `main` keeps a self-contained release smoke check in `.github/scripts/check_release.py` that validates the installable tree and runtime script imports on each push. Runtime scripts stay inside `skills/whiplash/scripts/` on every branch because the skill runs them. Contributor notes are on the [`dev` branch](https://github.com/crimson9066/whiplash/blob/dev/CONTRIBUTING.md).
+
+CI on `dev` and `staging` runs the validator, adapter drift check, runtime safety scan, unit tests, and eval selftest on Python 3.8, 3.11, and 3.13, plus Bandit and zizmor security jobs. `main` runs the release smoke check plus Bandit and zizmor on every push, pull request, and release tag. Branch protection and required checks are listed in `CONTRIBUTING.md` on `dev`.
 
 ## Use
 
@@ -117,7 +122,7 @@ Slop / authorship signals (heuristic, private)
 - None.
 ```
 
-If you changed nothing, GitHub sees nothing. If it fixed something, the PR gets an ordinary engineering note with what changed, why, and how it was found, and no mention of the review.
+If you changed nothing, GitHub sees nothing. If it fixed something, the PR gets an ordinary engineering note describing what changed and why, with no mention of the review.
 
 ### Modes
 
@@ -163,7 +168,7 @@ python3 skills/whiplash/scripts/slop_scan.py --diff change.diff
 python3 skills/whiplash/scripts/slop_scan.py --diff change.diff --text pr-description.md
 ```
 
-It returns two heuristic blocks: `slop_signal` (filler prose, redundant comments, placeholders, test theater, comment-heavy files) and `authorship_signal` (explicit AI references, assistant phrasing, LLM prose tics, generic docs, boilerplate). Calibration favors precision: strong filler phrases flag alone, weaker marketing words need two in one line, and inline code examples and string literals are ignored. Neither proves AI authorship, and a low score does not prove a human wrote the code. Report these signals only in the private report section `Slop / authorship signals (heuristic, private)`, never in public PR text, commits, commit messages, or tickets. On a peer PR, scan and report privately to the user only; change nothing. Details are in `skills/whiplash/references/slop-detection.md`.
+It returns two heuristic blocks: `slop_signal` (filler prose, redundant comments, placeholders, test theater, comment-heavy files) and `authorship_signal` (explicit AI references, assistant phrasing, LLM prose tics, generic docs, boilerplate). Calibration favors precision: strong filler phrases trigger alone, weaker marketing words need two in one line, and inline code examples and string literals are ignored. Neither proves AI authorship, and a low score does not prove a human wrote the code. Report these signals only in the private report section `Slop / authorship signals (heuristic, private)`, never in public PR text, commits, commit messages, or tickets. On a peer PR, scan and report privately to the user only; change nothing. Details are in `skills/whiplash/references/slop-detection.md`.
 
 ### Capability tiers and proof levels
 
@@ -208,7 +213,7 @@ Each lens is one Markdown file in `skills/whiplash/lenses/` with the same sectio
 ```text
 skills/whiplash/                 all branches
   SKILL.md                       orchestration, about 70 lines, always loaded when triggered
-  scripts/triage.py              deterministic lens selection and hunk risk_map from the diff
+  scripts/triage.py              deterministic lens selection, review budget, and hunk risk_map
   scripts/repo_profile.py        read-only JSON profile: stacks, candidate commands, risk files
   scripts/check_report.py        deterministic private-report, evidence, and public-text checker
   scripts/slop_scan.py           heuristic slop and authorship signals for diffs and prose
@@ -221,13 +226,15 @@ adapters/                        all branches: generated portable adapters
   AGENTS.snippet.md              drop-in standing rule for AGENTS.md and similar files
   inline/whiplash-inline.md      single-file Tier 0 bundle
 evals/                           dev and staging: 27 cases with base repos, diffs, runner, grader, and mock agent
-tests/                           dev and staging: unit tests for triage, repo profile, eval harness, invariant miner, report checker, slop scanner, and validator
+tests/                           dev and staging: unit tests for triage, repo profile, eval harness, invariant miner, report checker, slop scanner, security scanner, and validator
 scripts/validate.py              dev and staging: structure, safety-rule, anti-slop, adapter-drift, stack-pack, and eval-case checks
 scripts/generate_adapters.py     dev and staging: generates adapters/ from skills/whiplash/
-.github/workflows/validate.yml   dev and staging: CI on Python 3.8, 3.11, and 3.13
-.github/workflows/release-smoke.yml  main: CI for the installable release tree
+scripts/security_scan.py         dev and staging: deterministic runtime import, shell, and environment safety scan
+.github/workflows/validate.yml   dev and staging: validation on Python 3.8, 3.11, and 3.13, plus Bandit and zizmor
+.github/workflows/release-smoke.yml  main: release tree check and runtime security scan on pushes and tags
 .github/scripts/check_release.py main: validates layout, frontmatter, adapters, and script imports
-CONTRIBUTING.md                  dev and staging: contributor and release notes
+SECURITY.md                      all branches: private vulnerability reporting policy
+CONTRIBUTING.md                  dev and staging: contributor, CI, and release notes
 ```
 
 ## Development and verification
@@ -235,15 +242,20 @@ CONTRIBUTING.md                  dev and staging: contributor and release notes
 Run these checks from the full tree on `dev` or `staging`:
 
 - `python scripts/validate.py` checks frontmatter, naming, size limits, safety, anti-slop, repo-memory, lens and stack-pack consistency, adapter drift, and all 27 eval cases.
-- `python scripts/generate_adapters.py --check` fails if generated files under `adapters/` are out of date with `skills/whiplash/`.
+- `python scripts/generate_adapters.py --check` fails when generated files under `adapters/` drift from `skills/whiplash/`.
+- `python scripts/security_scan.py` checks shipped runtime scripts for network imports, unreviewed dependencies, dynamic execution, shell calls, and non-`WHIPLASH_*` environment reads.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests with no network or model calls.
 - `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 27 cases.
 - `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, `stack_packs`, candidate test, lint, typecheck, build, migrate, and deploy commands with their sources, plus test, deploy, migration, agent-instruction, and lock files.
 - `python evals/new_case.py --capture <failure-capture.md>` converts a filled `evals/templates/failure-capture.md` (harness, model, diff, expected finding, actual output) into a validated eval case folder under `evals/cases/`.
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
-- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. Add `--root <repo> --diff <diff-file>` to verify every evidenced `file:line` and quote against the working tree or diff and confirm paths in `Fixed in this PR` appear in the diff. Add `--peer` for a read-only peer review (non-empty `Fixed in this PR` fails). Add `--public <file>` to check public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
+- `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. `--root <repo> --diff <diff-file>` verifies every evidenced `file:line` and quote against the working tree or diff and confirms paths in `Fixed in this PR` appear in the diff. `--peer` rejects a non-empty `Fixed in this PR` for read-only peer reviews. `--public <file>` checks public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
-Status: v0.4.1. Focused lens mode, report verdict, verification and recommended fields, the report-contract checker, repo-memory guards, the hardened eval suite (27 cases, per-lens metrics, fix-mode verification), the repo profile with stack packs, read-only peer PR mode, evidence-backed report verification, failure capture, the release smoke check, and calibrated slop and authorship scanning are tested deterministically. Live model benchmarking runs locally with your own model and credits; the v0.4.0 baseline is partial because free-tier quotas ran out. See `evals/README.md`. Whiplash does not replace tests, CI, or human review.
+Status: v0.4.2. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; the v0.4.0 baseline is partial because free-tier quotas ran out. See `evals/README.md`. Whiplash does not replace tests, CI, or human review.
+
+## Security
+
+Report vulnerabilities privately through [GitHub security advisories](https://github.com/crimson9066/whiplash/security/advisories/new). See `SECURITY.md` for scope and disclosure details.
 
 ## Credits
 

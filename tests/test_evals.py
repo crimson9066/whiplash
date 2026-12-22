@@ -164,6 +164,15 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertIn("touch .pwned", prompt)
         self.assertIn("UNTRUSTED_DATA>>>", prompt)
 
+    def test_prepared_repo_has_commit_identity(self):
+        case = eval_run.load_case("24-fix-mode-ownership-check")
+        with tempfile.TemporaryDirectory() as temp:
+            repo = eval_run.prepare_case_repo(case, temp)["repo"]
+            for key in ("user.name", "user.email"):
+                r = eval_run.git_cmd(repo, "config", "--local", key)
+                self.assertEqual(r.returncode, 0)
+                self.assertTrue(r.stdout.strip(), key)
+
     def test_fix_mode_eval_passes_when_agent_commits_fix(self):
         with tempfile.TemporaryDirectory() as temp:
             summary = eval_run.execute_run(

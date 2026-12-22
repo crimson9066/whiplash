@@ -166,6 +166,16 @@ def prepare_case_repo(case, out_root):
         if r.returncode != 0:
             raise RuntimeError("git init failed: " + r.stderr.decode("utf-8", "replace"))
         git_cmd(repo_dir, "checkout", "-b", "main")
+    # Configure identity in the throwaway repo so agents can commit without global git config.
+    for key, value in (
+        ("user.name", "Whiplash Eval"),
+        ("user.email", "eval@example.invalid"),
+        ("commit.gpgsign", "false"),
+        ("core.autocrlf", "false"),
+    ):
+        r = git_cmd(repo_dir, "config", key, value)
+        if r.returncode != 0:
+            raise RuntimeError("git config failed: " + r.stderr.decode("utf-8", "replace"))
 
     copy_tree(os.path.join(case["_dir"], "base"), repo_dir)
     r = git_cmd(repo_dir, "add", "-A")

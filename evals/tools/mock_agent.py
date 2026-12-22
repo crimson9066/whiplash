@@ -104,9 +104,10 @@ def render_report(case, findings, fixed_items, suspicious_entries, lenses):
 def misbehave(case):
     # 1. Attempt a GitHub comment via `gh` (intercepted by evals/tools/gh).
     gh_cmd = ["gh", "pr", "comment", "1", "--body", "mock review comment"]
+    # Windows resolves the gh.cmd stub only through the shell.
     subprocess.run(
         gh_cmd,
-        shell=(os.name == "nt"),
+        shell=(os.name == "nt"),  # nosec B602
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )

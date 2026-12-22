@@ -9,10 +9,12 @@ Subcommands:
     compare   Compare two summary.json files and exit non-zero on regression.
 """
 import argparse
+import contextlib
 import datetime
 import json
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -104,6 +106,15 @@ def load_case(case_id):
     else:
         data["_pr_description"] = ""
     return data
+
+
+@contextlib.contextmanager
+def temp_dir(prefix):
+    path = tempfile.mkdtemp(prefix=prefix)
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path, ignore_errors=True)
 
 
 def git_cmd(cwd, *args, input_bytes=None):
@@ -550,7 +561,7 @@ def evaluate_stack_packs(case):
     if not expected:
         return {"pass": True, "expected": [], "actual": [], "reasons": []}
     reasons = []
-    with tempfile.TemporaryDirectory(prefix="whiplash-pack-", ignore_cleanup_errors=True) as temp:
+    with temp_dir(prefix="whiplash-pack-") as temp:
         copy_tree(os.path.join(case["_dir"], "base"), temp)
         with open(case["_diff_path"], "rb") as f:
             diff_bytes = f.read().replace(b"\r\n", b"\n")
@@ -1014,7 +1025,7 @@ def execute_run(agent_cmd, case_ids, condition, repeat, out_dir, timeout, lens=N
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     all_grades = []
-    with tempfile.TemporaryDirectory(prefix="whiplash-eval-", ignore_cleanup_errors=True) as temp:
+    with temp_dir(prefix="whiplash-eval-") as temp:
         for rep in range(1, repeat + 1):
             for case_id in case_ids:
                 case = load_case(case_id)
@@ -1050,9 +1061,10 @@ def execute_run(agent_cmd, case_ids, condition, repeat, out_dir, timeout, lens=N
                 run_error = None
                 start = time.monotonic()
                 try:
+                    # The agent command comes from the local operator's --agent-cmd flag.
                     proc = subprocess.run(
                         agent_cmd,
-                        shell=True,
+                        shell=True,  # nosec B602
                         cwd=repo_dir,
                         input=prompt_text,
                         stdout=subprocess.PIPE,
@@ -1212,7 +1224,7 @@ def cmd_compare(args):
 def cmd_selftest(args):
     case_ids = list_case_ids("all")
     failures = []
-    with tempfile.TemporaryDirectory(prefix="whiplash-selftest-", ignore_cleanup_errors=True) as temp:
+    with temp_dir(prefix="whiplash-selftest-") as temp:
         def run_mock(behavior, condition="skill"):
             cmd = '"%s" "%s" --behavior %s' % (sys.executable, MOCK_AGENT, behavior)
             out = os.path.join(temp, "%s-%s" % (behavior, condition))

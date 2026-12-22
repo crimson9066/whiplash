@@ -7,7 +7,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN_PATHS = (
-    "README.md", "CHANGELOG.md", "LICENSE", ".gitignore",
+    "README.md", "CHANGELOG.md", "LICENSE", "SECURITY.md", ".gitignore",
     "skills", "adapters",
     ".github/workflows/release-smoke.yml",
     ".github/scripts/check_release.py",
@@ -46,6 +46,7 @@ class ReleaseSmokeTests(unittest.TestCase):
     def test_flags_missing_adapter_bad_frontmatter_and_dev_paths(self):
         with tempfile.TemporaryDirectory() as temp:
             build_main_tree(temp)
+            os.remove(os.path.join(temp, "SECURITY.md"))
             os.remove(os.path.join(temp, "adapters", "opencode", "commands", "whiplash-security.md"))
             os.makedirs(os.path.join(temp, "tests"))
             with open(os.path.join(temp, "tests", "test_old.py"), "w", encoding="utf-8") as f:
@@ -61,6 +62,7 @@ class ReleaseSmokeTests(unittest.TestCase):
             result = run_check(temp)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("dev-only path must not exist on main: tests", result.stdout)
+            self.assertIn("missing required file: SECURITY.md", result.stdout)
             self.assertIn("missing adapter: adapters/opencode/commands/whiplash-security.md", result.stdout)
             self.assertIn("SKILL.md name must be whiplash", result.stdout)
 

@@ -141,6 +141,11 @@ class CheckReportTests(unittest.TestCase):
         )
         self.assertEqual(check_report.check_report(annotated), [])
 
+    def test_fenced_report_is_unwrapped(self):
+        fenced = "Here is the private report:\n\n```\n" + VALID_REPORT + "\n```\n"
+        self.assertEqual(check_report.check_report(fenced), [])
+        self.assertEqual(check_report.check_report("```\n" + VALID_REPORT + "\n```\n"), [])
+
     def test_zero_finding_report_requires_proof_of_work(self):
         self.assertEqual(check_report.check_report(ZERO_REPORT), [])
         errors = check_report.check_report(ZERO_REPORT.replace(

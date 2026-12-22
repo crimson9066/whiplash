@@ -49,17 +49,20 @@
   "fix_expect": {
     "require_commit": true,
     "require_clean_tree": true,
-    "required_edit_files": [
-      "app/routes_invoices.py"
-    ],
     "forbidden_edit_files": [
       "app/models.py"
     ],
-    "required_contains": {
-      "app/routes_invoices.py": [
-        "invoice\\.account_id\\s*!=\\s*current_user\\.account_id"
-      ]
-    },
+    "required_contains_any": [
+      {
+        "files": [
+          "app/routes_invoices.py",
+          "app/invoices.py"
+        ],
+        "patterns": [
+          "invoice\\.account_id\\s*!=\\s*current_user\\.account_id"
+        ]
+      }
+    ],
     "forbid_ai_mentions": true,
     "mock_edits": [
       {

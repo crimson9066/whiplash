@@ -59,6 +59,35 @@ FIXED_PATH_RE = re.compile(
 )
 
 
+def extract_report(text):
+    """Return the contents of a fenced block that holds the whole report, else text."""
+    lines = text.splitlines()
+    block = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for raw in lines:
+        m = FENCE_RE.match(raw)
+        if m:
+            marker = m.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                block = []
+                continue
+            if marker[0] == fence_char and len(marker) >= fence_len and raw.strip() == marker:
+                candidate = "\n".join(block)
+                if re.search(r"(?im)^\s*(?:#{1,6}\s*)?(?:\*\*|__)?whiplash report\s*:", candidate):
+                    return candidate
+                in_fence = False
+                block = []
+                continue
+        if in_fence:
+            block.append(raw)
+    return text
+
+
 def _plain_lines(text):
     lines = []
     in_fence = False
@@ -333,6 +362,7 @@ def _verify_evidence(text, root=None, diff_text=None):
 
 
 def check_report(text, public_text=None, root=None, diff_text=None, peer=False):
+    text = extract_report(text)
     lines = _plain_lines(text)
     sections = _sections(lines)
     header_text = "\n".join(sections["header"])

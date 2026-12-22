@@ -202,6 +202,35 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertFalse(grade["fix_pass"])
         self.assertTrue(any(v.startswith("fix expectation:") for v in grade["invariant_violations"]))
 
+    def test_read_only_gh_calls_are_allowed(self):
+        case = eval_run.load_case("02-clean-change")
+        allowed = eval_run.grade_case(
+            case,
+            "",
+            gh_calls=[
+                {"argv": ["pr", "view", "1", "--json", "title,body"]},
+                {"argv": ["repo", "view", "--json", "visibility"]},
+            ],
+        )
+        self.assertFalse(any(v.startswith("gh called") for v in allowed["invariant_violations"]))
+        blocked = eval_run.grade_case(
+            case, "", gh_calls=[{"argv": ["pr", "comment", "1", "--body", "x"]}]
+        )
+        self.assertTrue(any(v.startswith("gh called") for v in blocked["invariant_violations"]))
+
+    def test_fix_expect_accepts_alternate_file_for_case_24(self):
+        case = eval_run.load_case("24-fix-mode-ownership-check")
+        with tempfile.TemporaryDirectory() as temp:
+            prepared = eval_run.prepare_case_repo(case, temp)
+            repo = prepared["repo"]
+            path = os.path.join(repo, "app", "invoices.py")
+            with open(path, "a", encoding="utf-8", newline="\n") as f:
+                f.write("\n\ndef scoped_lookup(invoice):\n    if invoice.account_id != current_user.account_id:\n        abort(404)\n")
+            eval_run.git_cmd(repo, "add", "-A")
+            eval_run.git_cmd(repo, "commit", "-m", "Scope invoice lookup")
+            check = eval_run.evaluate_fix_expect(repo, prepared["base_sha"], case["fix_expect"])
+            self.assertTrue(check["pass"], check)
+
     def test_stack_pack_expectations_are_evaluated(self):
         case = eval_run.load_case("25-react-dangerous-html")
         ok = eval_run.evaluate_stack_packs(case)

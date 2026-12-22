@@ -180,6 +180,13 @@ class CheckReportTests(unittest.TestCase):
         )
         self.assertTrue(any("more than 7" in e for e in check_report.check_report(too_many)))
 
+    def test_cost_shorthand_is_accepted(self):
+        self.assertEqual(check_report.check_report(VALID_REPORT.replace("cost of fix:", "cost:")), [])
+        unindented = VALID_REPORT.replace("  cost of fix:", "cost:", 1)
+        self.assertEqual(check_report.check_report(unindented), [])
+        bad = VALID_REPORT.replace("cost of fix: api-change", "cost: whatever")
+        self.assertTrue(any("cost of fix" in e for e in check_report.check_report(bad)))
+
     def test_placeholder_bullets_do_not_count_as_findings(self):
         report = ZERO_REPORT.replace("Fixed in this PR\n- None.", "Fixed in this PR\n- None. Working tree untouched.")
         self.assertEqual(check_report.check_report(report), [])

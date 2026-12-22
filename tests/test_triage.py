@@ -247,6 +247,50 @@ class TriageRules(unittest.TestCase):
         self.assertNotIn("release", lenses)
         self.assertIn("maintainability", lenses)
 
+    def test_small_test_change_gets_light_budget(self):
+        d = self.diff("tests/test_x.py", ["assert add(1, 2) == 3"])
+        res = triage.analyze(d, has_ticket=False)
+        self.assertEqual(res["review_budget"]["effort"], "light")
+        self.assertEqual(res["review_budget"]["isolation"], "sequential")
+        self.assertEqual([l["name"] for l in res["lenses"]], ["tests"])
+
+    def test_small_security_change_stays_standard(self):
+        d = self.diff("app/run.py", ["subprocess.run(cmd, shell=True)"])
+        res = triage.analyze(d, has_ticket=False)
+        self.assertEqual(res["review_budget"]["effort"], "standard")
+        self.assertEqual(res["review_budget"]["isolation"], "independent")
+
+    def test_large_or_migration_change_gets_deep_budget(self):
+        mig = self.diff("migrations/001_idx.sql", ["CREATE INDEX idx_a ON orders (a);"])
+        res = triage.analyze(mig, has_ticket=False)
+        self.assertEqual(res["review_budget"]["effort"], "deep")
+        self.assertIn("migration or deploy file", res["review_budget"]["reason"])
+
+        big = self.diff("app/big.py", ["x = %d" % i for i in range(301)])
+        res = triage.analyze(big, has_ticket=False)
+        self.assertEqual(res["review_budget"]["effort"], "deep")
+        self.assertIn("large diff", res["review_budget"]["reason"])
+
+    def test_removed_high_risk_logic_gets_deep_budget(self):
+        d = self.diff(
+            "app/views.py",
+            ["def delete_item(id): pass"],
+            removed=["@admin_required", "def delete_item(id): pass"],
+        )
+        res = triage.analyze(d, has_ticket=False)
+        self.assertEqual(res["review_budget"]["effort"], "deep")
+        self.assertIn("removed security logic", res["review_budget"]["reason"])
+
+    def test_strong_lens_signal_gets_deep_budget(self):
+        d = self.diff(
+            "app/views.py",
+            ['@app.route("/run")', "def run():", "    subprocess.run(cmd, shell=True)"],
+        )
+        res = triage.analyze(d, has_ticket=False)
+        self.assertEqual(res["review_budget"]["effort"], "deep")
+        self.assertIn("strong lens signal: security 4", res["review_budget"]["reason"])
+        self.assertIn("security", self.lens_names(d))
+
     def test_ecosystem_deploy_and_contract_patterns(self):
         for deploy_path in ("fly.toml", "nginx.conf", "infra/main.bicep", "flake.nix"):
             with self.subTest(path=deploy_path):

@@ -2,7 +2,8 @@
 """Whiplash triage v2: decide whether a change deserves review and which lenses to run.
 
 Reads a unified diff (from git, a file, or stdin) and prints JSON including a
-compact hunk-level `risk_map`. Standard library only, deterministic, and cheap.
+compact hunk-level `risk_map` and a `review_budget` hint. Standard library only,
+deterministic, and cheap.
 
 Usage:
     python3 triage.py                      # diff against the repo's default branch
@@ -29,6 +30,8 @@ DEFAULT_MAX_LENSES = 6
 MIN_SCORE = 2  # a lens needs this much evidence to be picked on signals alone
 MAX_RISK_MAP = 60
 MAX_RISK_PER_LENS = 10  # keep early lenses from starving later ones
+LIGHT_RISK_LENSES = {"tests", "maintainability", "architecture"}
+HIGH_RISK_REMOVED_LENSES = {"security", "data", "release", "reliability", "concurrency"}
 
 DOC_EXT = {".md", ".rst", ".txt", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".ico"}
 DOC_NAMES = {"license", "licence", "changelog", "notice", "authors", "codeowners"}
@@ -531,6 +534,46 @@ def _detect_dict_key_rename(change):
     return changed if changed else None
 
 
+def _review_budget(changes, selected_risk, scores, risk_map, total):
+    """Suggest review depth from existing triage signals without hiding risky changes."""
+    selected = set(selected_risk)
+    deep_reasons = []
+    strong = [l for l in selected_risk if scores[l] >= 4]
+    if strong:
+        deep_reasons.append("strong lens signal: " + ", ".join("%s %d" % (l, scores[l]) for l in strong))
+    if len(selected_risk) >= 4:
+        deep_reasons.append("%d risk lenses" % len(selected_risk))
+    if total > 300:
+        deep_reasons.append("large diff (%d lines)" % total)
+    removed = sorted({
+        e["lens"] for e in risk_map
+        if e["trigger_kind"] == "removed" and e["lens"] in selected and e["lens"] in HIGH_RISK_REMOVED_LENSES
+    })
+    if removed:
+        deep_reasons.append("removed " + ", ".join(removed) + " logic")
+    infra = sorted({
+        c.path for c in changes
+        if RE_MIGRATION.search(c.path) or RE_DEPLOY.search(c.path)
+    })
+    if infra:
+        deep_reasons.append("migration or deploy file: " + ", ".join(infra[:3]))
+    if deep_reasons:
+        return {"effort": "deep", "isolation": "independent", "reason": "; ".join(deep_reasons)}
+    if (
+        selected_risk
+        and total <= 40
+        and len(changes) <= 3
+        and len(selected_risk) <= 2
+        and all(l in LIGHT_RISK_LENSES for l in selected_risk)
+    ):
+        return {
+            "effort": "light",
+            "isolation": "sequential",
+            "reason": "small change with no high-risk lens signals",
+        }
+    return {"effort": "standard", "isolation": "independent", "reason": "normal change"}
+
+
 def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_status_records=None, focused_lens=None):
     if focused_lens is not None and focused_lens not in LENS_ORDER:
         raise ValueError("unknown lens: %s" % focused_lens)
@@ -782,6 +825,8 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
                 s.add("tests", "fallback: default lens when nothing else matched", 1)
         body = [l for l in ranked if l in chosen and l != "requirements"][:max(0, max_lenses)]
         selected = body + (["requirements"] if include_requirements else [])
+    selected_risk = [l for l in selected if l != "requirements"]
+    score_by_lens = {l: s.score(l) for l in selected}
     result = {
         "verdict": "review",
         "reason": "code or config changed",
@@ -789,6 +834,7 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
         "lenses": [
             {"name": l, "file": "lenses/%s.md" % l, "score": s.score(l), "why": s.why(l)} for l in selected
         ],
+        "review_budget": _review_budget(changes, selected_risk, score_by_lens, risk_map, total),
         "not_selected": {l: s.score(l) for l in LENS_ORDER if l not in selected and s.score(l) > 0},
         "risk_map": _finalize_risk_map(risk_map),
     }

@@ -93,7 +93,7 @@ Nothing passed the filter in: <lenses, if any>
 - <lens>: checked <symbols/paths>, no gaps found
 ```
 
-Keep it short. Use active voice: what breaks, where, and the smallest fix. Obey the banned-phrase kill rule in `references/anti-slop.md` (`"consider"`, `"might want to"`, `"it's worth noting"`, `"ensure that"`, `"for better readability"`).
+Keep it short. Use active voice: what breaks, where, and the smallest fix. `cost:` is accepted as shorthand for `cost of fix:`; every other field name is exact. Obey the banned-phrase kill rule in `references/anti-slop.md` (`"consider"`, `"might want to"`, `"it's worth noting"`, `"ensure that"`, `"for better readability"`).
 
 ## Slop detection and private-only reporting
 

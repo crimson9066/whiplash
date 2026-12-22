@@ -21,7 +21,6 @@ import sys
 
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 BULLET_RE = re.compile(r"^(?:[-*]|\d+[.)])\s+(.*)$")
-HEADING_RE = re.compile(r"^#+\s*(.*)$")
 SEVERITY_RE = re.compile(r"\[[^\]]*\b(BLOCKER|SHOULD[- ]FIX|FYI)\b", re.I)
 PROOF_RE = re.compile(r"\bproof:\s*P[012]\b", re.I)
 EVIDENCE_LINE_RE = re.compile(r"\b[A-Za-z0-9_.\-/\\]+:\d+\b")
@@ -60,6 +59,35 @@ FIXED_PATH_RE = re.compile(
 )
 
 
+def extract_report(text):
+    """Return the contents of a fenced block that holds the whole report, else text."""
+    lines = text.splitlines()
+    block = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for raw in lines:
+        m = FENCE_RE.match(raw)
+        if m:
+            marker = m.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                block = []
+                continue
+            if marker[0] == fence_char and len(marker) >= fence_len and raw.strip() == marker:
+                candidate = "\n".join(block)
+                if re.search(r"(?im)^\s*(?:#{1,6}\s*)?(?:\*\*|__)?whiplash report\s*:", candidate):
+                    return candidate
+                in_fence = False
+                block = []
+                continue
+        if in_fence:
+            block.append(raw)
+    return text
+
+
 def _plain_lines(text):
     lines = []
     in_fence = False
@@ -82,12 +110,21 @@ def _plain_lines(text):
     return lines
 
 
+def _heading_text(raw):
+    text = raw.strip()
+    text = re.sub(r"^#{1,6}\s*", "", text)
+    bold = re.match(r"^(\*\*|__)(.+?)\1", text)
+    if bold:
+        text = bold.group(2) + text[bold.end():]
+    return text.rstrip(":").strip().lower()
+
+
 def _sections(lines):
     sections = {"header": [], "fixed": [], "not_fixed": [], "suspicious": [], "slop": [], "other": []}
     current = "header"
     for raw in lines:
         if raw and not raw[0].isspace() and not BULLET_RE.match(raw):
-            heading = HEADING_RE.sub(r"\1", raw.strip()).strip().rstrip(":").lower()
+            heading = _heading_text(raw)
             if heading.startswith("whiplash report"):
                 current = "header"
                 sections[current].append(raw)
@@ -325,6 +362,7 @@ def _verify_evidence(text, root=None, diff_text=None):
 
 
 def check_report(text, public_text=None, root=None, diff_text=None, peer=False):
+    text = extract_report(text)
     lines = _plain_lines(text)
     sections = _sections(lines)
     header_text = "\n".join(sections["header"])
@@ -350,13 +388,17 @@ def check_report(text, public_text=None, root=None, diff_text=None, peer=False):
     if not re.search(r"^verification:\s*\S+", header_text, re.M | re.I):
         errors.append("header missing Verification line")
 
-    if not any(line.strip().lower().startswith("fixed in this pr") for line in lines):
+    headings = {
+        _heading_text(line) for line in lines
+        if line and not line[0].isspace() and not BULLET_RE.match(line)
+    }
+    if not any(h.startswith("fixed in this pr") for h in headings):
         errors.append("missing `Fixed in this PR` section")
-    if not any(line.strip().lower().startswith("not fixed") for line in lines):
+    if not any(h.startswith("not fixed") for h in headings):
         errors.append("missing `Not fixed (your call)` section")
-    if not any(line.strip().lower().startswith("suspicious content") for line in lines):
+    if not any(h.startswith("suspicious content") for h in headings):
         errors.append("missing `Suspicious content` section")
-    if not any(line.strip().lower().startswith("slop") for line in lines):
+    if not any(h.startswith("slop") for h in headings):
         errors.append("missing `Slop / authorship signals (heuristic, private)` section")
 
     if len(findings) > 7:

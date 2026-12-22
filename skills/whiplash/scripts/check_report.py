@@ -24,7 +24,7 @@ BULLET_RE = re.compile(r"^(?:[-*]|\d+[.)])\s+(.*)$")
 SEVERITY_RE = re.compile(r"\[[^\]]*\b(BLOCKER|SHOULD[- ]FIX|FYI)\b", re.I)
 PROOF_RE = re.compile(r"\bproof:\s*P[012]\b", re.I)
 EVIDENCE_LINE_RE = re.compile(r"\b[A-Za-z0-9_.\-/\\]+:\d+\b")
-COST_RE = re.compile(r"\bcost of fix:\s*(inline|api-change|migration|out-of-scope)\b", re.I)
+COST_RE = re.compile(r"\bcost(?: of fix)?:\s*(inline|api-change|migration|out-of-scope)\b", re.I)
 PLACEHOLDER_RE = re.compile(
     r"^(?:-\s*)?(?:none|\(none\)|n/a|nothing)(?:\s*[.\-:;]\s*(?:working tree\b|no (?:changes?|commits?|edits?|issues?|findings?|fixes?)\b|nothing\b|untouched\b).*)?[.\s;]*$",
     re.I,
@@ -37,7 +37,7 @@ BANNED_REVIEW = (
     re.compile(r"\bfor better readability\b", re.I),
 )
 METADATA_RE = re.compile(
-    r"^(?:call path|scenario|evidence|cost of fix|smallest fix|recommended|why left|severity|confidence|proof)\s*:",
+    r"^(?:call path|scenario|evidence|cost(?: of fix)?|smallest fix|recommended|why left|severity|confidence|proof)\s*:",
     re.I,
 )
 PUBLIC_SECURITY_RE = re.compile(r"\b(vulnerability|exploit|attacker|bypass|leak|injection|idor|cve)\b", re.I)

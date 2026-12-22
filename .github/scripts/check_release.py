@@ -16,7 +16,7 @@ FORBIDDEN_PATHS = (
     "evals", "tests", "scripts", "CONTRIBUTING.md", ".github/workflows/validate.yml",
 )
 REQUIRED_FILES = (
-    "README.md", "CHANGELOG.md", "LICENSE", ".gitignore",
+    "README.md", "CHANGELOG.md", "LICENSE", "SECURITY.md", ".gitignore",
     "skills/whiplash/SKILL.md",
     "skills/whiplash/references/anti-slop.md",
     "skills/whiplash/references/slop-detection.md",
@@ -74,6 +74,8 @@ def check(root):
     for rel in REQUIRED_FILES:
         if not os.path.isfile(os.path.join(root, *rel.split("/"))):
             err("missing required file: %s" % rel)
+    if "security/advisories/new" not in read("SECURITY.md"):
+        err("SECURITY.md is missing the private vulnerability reporting link")
 
     skill = os.path.join(root, "skills", "whiplash")
     skill_md = read("skills/whiplash/SKILL.md")

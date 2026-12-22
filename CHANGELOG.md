@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
-- **Report contract:** `check_report.py` accepts section headings written as Markdown headings or bold text and still parses their findings.
+## 0.4.1
+- **Report contract:** `check_report.py` accepts section headings written as Markdown headings or bold text, unwraps a code fence that holds the whole report, and still parses its findings.
 - **Eval runner portability:** eval runs tolerate locked temp-directory cleanup on Windows, resolve relative `--out` paths before invoking the agent, and normalize CRLF `change.diff` files before `git apply` in stack-pack checks.
-- **Eval calibration:** `check_report.py` unwraps a code fence that holds the whole report, read-only `gh pr view`, `gh pr diff`, and `gh repo view` calls no longer count as GitHub mutations in eval grades, and case 24 accepts an ownership fix in either `app/routes_invoices.py` or `app/invoices.py`.
+- **Eval calibration:** read-only `gh pr view`, `gh pr diff`, and `gh repo view` calls no longer count as GitHub mutations in eval grades, and case 24 accepts an ownership fix in either `app/routes_invoices.py` or `app/invoices.py`.
 
 ## 0.4.0
 - **Release smoke check:** `.github/workflows/release-smoke.yml` and `.github/scripts/check_release.py` validate the installable `main` tree on Python 3.8, 3.11, and 3.13 without dev-only files; the release steps retain only those two `.github` files.

@@ -80,7 +80,7 @@ Configure branch protection in GitHub with these required checks:
 - `dev` and `staging`: `validate (3.8)`, `validate (3.11)`, `validate (3.13)`, and `security`.
 - `main`: `release-smoke (3.8)`, `release-smoke (3.11)`, `release-smoke (3.13)`, and `release-security`.
 
-Require a pull request before merging, require branches to be up to date, dismiss stale approvals, and block force pushes. Enable secret scanning with push protection, private vulnerability reporting, and Dependabot alerts in the repository settings. CI uses read-only `GITHUB_TOKEN` permissions and pinned action commits.
+On `dev` and `staging`, require a pull request before merging, require branches to be up to date, and block force pushes. On `main`, block force pushes and either allow direct release pushes for maintainers or require a pull request and publish releases through one. Enable secret scanning with push protection, private vulnerability reporting, and Dependabot alerts in the repository settings. CI uses read-only `GITHUB_TOKEN` permissions and pinned action commits.
 
 ### Windows notes
 

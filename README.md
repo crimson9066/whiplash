@@ -264,15 +264,3 @@ Run these checks from the full tree on `dev` or `staging`:
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. `--root <repo> --diff <diff-file>` verifies every evidenced `file:line` and quote against the working tree or diff and confirms paths in `Fixed in this PR` appear in the diff. `--peer` rejects a non-empty `Fixed in this PR` for read-only peer reviews. `--public <file>` checks public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
 Status: v0.4.3. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; `evals/README.md` on `dev` documents the current partial baseline. Whiplash does not replace tests, CI, or human review.
-
-## Security
-
-Report vulnerabilities privately through [GitHub security advisories](https://github.com/crimson9066/whiplash/security/advisories/new). See `SECURITY.md` for scope and disclosure details.
-
-## Credits
-
-The idea of reviewing with context-free agents comes from the Elephant-Goldfish Model ([google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model)). Whiplash applies that principle to post-PR blind-spot review. The skill format follows the [Agent Skills specification](https://agentskills.io/specification).
-
-## License
-
-MIT. See `LICENSE`.

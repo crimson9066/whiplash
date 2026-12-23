@@ -44,7 +44,7 @@ LENSES = (
 
 REPORT_TEMPLATE = """Whiplash report: <branch or PR>
 Verdict: <READY | READY WITH NOTES | BLOCKED>
-Reviewed: <diff size>, lenses run: <list>, mode: <A independent | B sequential>
+Reviewed: <diff size>, lenses run: <list>, mode: <A independent | B sequential>, reviewer model: <configured model | same as author>
 Tier: <0-3> | Isolation: independent | sequential (weaker: same model, same context) | cold-start
 Verification: <ran `command` (pass|fail) | not run: reason>
 

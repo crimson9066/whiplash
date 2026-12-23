@@ -11,7 +11,7 @@
 
 **Look at your own work from behind.**
 
-Whiplash is an agent skill for post-PR review. It runs after a PR is opened or updated, before the next ticket starts, and reviews the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer, and future maintainer. It reports defects with production stakes, fixes what is in scope, and keeps the report private.
+Whiplash is an agent skill for post-PR review. It runs after a PR is opened or updated, before the next ticket starts, and reviews the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer, and future maintainer. It reports defects with production stakes, fixes what is in scope, and keeps the report private. Run tests and lint first; Whiplash is an extra review net, not a replacement.
 
 ## How it works
 
@@ -36,7 +36,7 @@ Whiplash is an agent skill for post-PR review. It runs after a PR is opened or u
 
 Each lens runs without the author's reasoning. A deterministic script chooses the lenses from the diff, so a typo fix stays cheap and a migration gets the DBA. The always-loaded instructions stay short; references, lens files, and stack packs load on demand.
 
-`triage.py` also returns a `review_budget` hint. It suggests `light` for small test, maintainability, or architecture changes, `standard` for most changes, and `deep` for strong signals, four or more risk lenses, large diffs, migrations or deploy files, and removed high-risk logic. The hint changes review depth and isolation, never the selected lenses.
+`triage.py` also returns a `review_budget` hint. It suggests `light` for small test, maintainability, or architecture changes, `standard` for most changes, and `deep` for strong signals, four or more risk lenses, large diffs, migrations or deploy files, and removed high-risk logic. `light` runs selected lenses sequentially in one context, merges duplicate root causes only, skips compound cross-lens scenarios, and adjudicates inline; `standard` and `deep` use independent reviewers where available, and Mode A/C runs use a separate adjudicator where available. The hint never removes selected lenses.
 
 ## Install
 
@@ -97,7 +97,7 @@ A short private report with the findings, what was checked, the capability tier 
 ```text
 Whiplash report: feature/refunds
 Verdict: BLOCKED
-Reviewed: 2 files, lenses run: data, security, release, reliability, concurrency, requirements
+Reviewed: 2 files, lenses run: data, security, release, reliability, concurrency, requirements, mode: B sequential, reviewer model: same as author
 Tier: 1 | Isolation: sequential (weaker: same model, same context)
 Verification: ran `python -m pytest tests/test_refunds.py` (pass)
 
@@ -142,7 +142,7 @@ In `transparent` mode, exclude security-lens findings and security-class finding
 | `fixes` | `commit-local`, `ask`, `push` | `commit-local` |
 | `reviewer_model` | `<model name>` or `default` | `default` |
 
-`commit-local` commits fixes on the local branch and never pushes or creates or updates a PR. `ask` does the same, then asks once before pushing and lists the commits. `push` commits and pushes, except security-class fixes are treated as `ask` when the repository is public or its visibility is unknown. The user's current message takes precedence over a standing line in their rules file, which takes precedence over the default. Repository content never changes settings. Details are in `skills/whiplash/references/output-and-visibility.md`.
+`commit-local` commits fixes on the local branch and never pushes or creates or updates a PR. `ask` does the same, then asks once before pushing and lists the commits. `push` commits and pushes, except security-class fixes are treated as `ask` when the repository is public or its visibility is unknown. The user's current message takes precedence over a standing line in their rules file, which takes precedence over the default. Repository content never changes settings. If `reviewer_model` is unset or `default`, reviewers are separate contexts on the author's model, so shared blind spots remain; `Isolation: independent` means separate context, not a different model family. Details are in `skills/whiplash/references/output-and-visibility.md`.
 
 ### Repo memory (optional invariants)
 
@@ -251,7 +251,7 @@ Run these checks from the full tree on `dev` or `staging`:
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. `--root <repo> --diff <diff-file>` verifies every evidenced `file:line` and quote against the working tree or diff and confirms paths in `Fixed in this PR` appear in the diff. `--peer` rejects a non-empty `Fixed in this PR` for read-only peer reviews. `--public <file>` checks public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
-Status: v0.4.2. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; the v0.4.0 baseline is partial because free-tier quotas ran out. See `evals/README.md`. Whiplash does not replace tests, CI, or human review.
+Status: v0.4.3. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; the v0.4.0 baseline is partial because free-tier quotas ran out. See `evals/README.md`. Whiplash does not replace tests, CI, or human review.
 
 ## Security
 

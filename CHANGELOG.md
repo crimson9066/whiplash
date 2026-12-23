@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+- Triage precision: security path triggers match separated path words, so `tokens.go` and `author.py` no longer select the security lens while `auth/`, `token_store`, and `secrets` files still do. Concurrency triggers keep locking, threads, goroutines, `sync`, and `Promise.all` as strong signals; plain `async`/`await`/`asyncio` syntax is a weak signal and no longer selects the lens alone.
+- Lighter small reviews: `light` review budget now explicitly uses Mode B sequential passes in one context, merges duplicate root causes only, skips compound cross-lens scenarios, and adjudicates inline. `standard` and `deep` still use independent reviewers and a separate adjudicator where available.
+- Cross-model honesty: docs and the report template record whether reviewers used a configured model or the author's model, and clarify that independent context is not cross-model review.
+- Guidance: run tests and lint before Whiplash; it is an extra review net, not a replacement.
+
 ## 0.4.2
 - Review budget: `triage.py` returns a deterministic `review_budget` hint (`light`, `standard`, or `deep`, with isolation and reasons) from existing signals; it never removes a selected lens. `light` applies only to small test, maintainability, or architecture changes; `deep` covers strong signals, four or more risk lenses, large diffs, migrations or deploy files, and removed high-risk logic.
 - Report contract: `check_report.py` accepts `cost:` as shorthand for `cost of fix:`, and `SKILL.md` lists the required fields for each `Not fixed` item.

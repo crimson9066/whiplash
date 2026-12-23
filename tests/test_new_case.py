@@ -13,6 +13,7 @@ CAPTURE = """# Whiplash failure capture
 Case id: 28-capture-test
 Title: Refund handler always approves
 Kind: recall
+Split: calibration
 Settings: mode=private, fixes=commit-local
 Harness: opencode
 Model: example-model
@@ -89,6 +90,11 @@ class NewCaseTests(unittest.TestCase):
                 data = json.load(f)
             self.assertEqual(data["id"], "28-capture-test")
             self.assertEqual(data["kind"], "recall")
+            self.assertEqual(data["split"], "calibration")
+            self.assertEqual(
+                data["provenance"],
+                {"origin": "feedback", "harness": "opencode", "model": "example-model"},
+            )
             self.assertEqual(data["expect_findings"], "some")
             self.assertEqual(data["triage_expect"]["lenses_include"], ["security"])
             self.assertEqual(data["triage_expect"]["lenses_exclude"], ["maintainability"])
@@ -114,6 +120,7 @@ class NewCaseTests(unittest.TestCase):
                 ("bad regex", CAPTURE.replace("return True, missing ownership check", "[unclosed"), "Invalid keyword"),
                 ("unknown pack", CAPTURE.replace("Stack packs include:", "Stack packs include: cobol"), "Unknown stack pack"),
                 ("bad kind", CAPTURE.replace("Kind: recall", "Kind: opinion"), "Kind must be"),
+                ("bad split", CAPTURE.replace("Split: calibration", "Split: training"), "Split must be"),
                 ("diff mismatch", CAPTURE.replace("-    return False", "-    return Maybe"), "does not apply"),
             )
             for label, text, needle in bad_cases:

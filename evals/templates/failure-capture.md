@@ -13,6 +13,7 @@ Put the base tree (the reviewed files before the change) next to this file or po
 Case id: 28-short-name
 Title: One-line defect title
 Kind: recall
+Split: calibration
 Settings: mode=private, fixes=commit-local
 Harness: opencode
 Model: example-model

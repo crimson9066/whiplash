@@ -1,3 +1,9 @@
+---
+name: kubernetes
+load_when: "YAML manifests contain `apiVersion` and `kind`, or `Chart.yaml` / `kustomization.yaml` exists"
+requires_stacks: []
+---
+
 # Kubernetes stack pack
 
 Load only when `repo_profile.py` lists `kubernetes` in `stack_packs`.

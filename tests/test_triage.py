@@ -301,6 +301,30 @@ class TriageRules(unittest.TestCase):
         race = self.diff("app/coupons.py", ["if not Coupon.exists(u, c):", "    Coupon.create(u, c)"])
         self.assertIn("concurrency", self.lens_names(race))
 
+    def test_security_path_trigger_ignores_generic_substrings(self):
+        self.assertNotIn("security", self.lens_names(self.diff("app/tokens.go", ["x = 1"])))
+        self.assertNotIn("security", self.lens_names(self.diff("app/author.py", ["x = 1"])))
+        for path in ("app/auth/service.go", "app/token_store.go", "config/secrets.yaml", "app/passwords.py"):
+            with self.subTest(path=path):
+                self.assertIn("security", self.lens_names(self.diff(path, ["x = 1"])))
+
+    def test_plain_async_does_not_select_concurrency(self):
+        d = self.diff(
+            "web/src/routes/invoices.ts",
+            ["async function load() {", "  await work();", "}"],
+        )
+        res = triage.analyze(d, has_ticket=False)
+        self.assertNotIn("concurrency", [l["name"] for l in res["lenses"]])
+        self.assertFalse(any(e["lens"] == "concurrency" for e in res["risk_map"]))
+
+    def test_concurrency_primitive_still_selects_concurrency(self):
+        d = self.diff("worker/pool.go", ["var mu sync.Mutex", "go func() { work() }()"])
+        self.assertIn("concurrency", self.lens_names(d))
+
+    def test_comment_async_does_not_select_concurrency(self):
+        d = self.diff("web/src/load.ts", ["// async await later", "export const x = 1"])
+        self.assertNotIn("concurrency", self.lens_names(d))
+
 
 if __name__ == "__main__":
     unittest.main()

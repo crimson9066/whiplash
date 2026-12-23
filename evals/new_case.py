@@ -22,6 +22,7 @@ STACKS_DIR = os.path.join(ROOT, "skills", "whiplash", "stacks")
 CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")
 SEVERITIES = ("BLOCKER", "SHOULD-FIX", "FYI")
 VERDICTS = ("review", "skip")
+SPLITS = ("calibration", "heldout")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 PLACEHOLDER_RE = re.compile(r"^<.*>$")
 
@@ -104,6 +105,9 @@ def build_case(fields, sections, capture_dir, capture_text):
     kind = fields.get("kind", "recall") or "recall"
     if kind not in CASE_KINDS:
         raise CaptureError("Kind must be one of %s (got %r)" % (", ".join(CASE_KINDS), kind))
+    split = fields.get("split", "calibration") or "calibration"
+    if split not in SPLITS:
+        raise CaptureError("Split must be one of %s (got %r)" % (", ".join(SPLITS), split))
 
     settings = {"mode": "private", "fixes": "commit-local"}
     for part in split_list(fields.get("settings", "")):
@@ -178,10 +182,16 @@ def build_case(fields, sections, capture_dir, capture_text):
             raise CaptureError("Unknown stack pack %r" % pack)
 
     lenses_include = split_list(fields.get("lenses include", ""))
+    provenance = {"origin": "feedback"}
+    for label in ("harness", "model"):
+        if fields.get(label):
+            provenance[label] = fields[label]
     case = {
         "id": case_id,
         "title": title,
         "kind": kind,
+        "split": split,
+        "provenance": provenance,
         "settings": settings,
         "expect_findings": expect_findings,
         "triage_expect": {

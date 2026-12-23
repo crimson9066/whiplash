@@ -11,7 +11,7 @@
 
 **Look at your own work from behind.**
 
-Whiplash is an agent skill for post-PR review. It runs after a PR is opened or updated, before the next ticket starts, and reviews the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer, and future maintainer. It reports defects with production stakes, fixes what is in scope, and keeps the report private.
+Whiplash is an agent skill for post-PR review. It runs after a PR is opened or updated, before the next ticket starts, and reviews the change as a security engineer, architect, SRE, release engineer, DBA, QA skeptic, API consumer, and future maintainer. It reports defects with production stakes, fixes what is in scope, and keeps the report private. Run tests and lint first; Whiplash is an extra review net, not a replacement.
 
 ## How it works
 
@@ -36,7 +36,7 @@ Whiplash is an agent skill for post-PR review. It runs after a PR is opened or u
 
 Each lens runs without the author's reasoning. A deterministic script chooses the lenses from the diff, so a typo fix stays cheap and a migration gets the DBA. The always-loaded instructions stay short; references, lens files, and stack packs load on demand.
 
-`triage.py` also returns a `review_budget` hint. It suggests `light` for small test, maintainability, or architecture changes, `standard` for most changes, and `deep` for strong signals, four or more risk lenses, large diffs, migrations or deploy files, and removed high-risk logic. The hint changes review depth and isolation, never the selected lenses.
+`triage.py` also returns a `review_budget` hint. It suggests `light` for small test, maintainability, or architecture changes, `standard` for most changes, and `deep` for strong signals, four or more risk lenses, large diffs, migrations or deploy files, and removed high-risk logic. `light` runs selected lenses sequentially in one context, merges duplicate root causes only, skips compound cross-lens scenarios, and adjudicates inline; `standard` and `deep` use independent reviewers where available, and Mode A/C runs use a separate adjudicator where available. The hint never removes selected lenses.
 
 ## Install
 
@@ -60,7 +60,7 @@ The skill follows the [Agent Skills specification](https://agentskills.io/specif
 | Rules-file harnesses such as Codex, Cursor, GitHub Copilot, Gemini CLI, Windsurf, Cline, and Roo Code | Install the skill with the `skills` CLI, or paste `adapters/AGENTS.snippet.md` into `AGENTS.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `GEMINI.md`, or your harness rules file | The snippet tells the agent when to invoke the skill and keeps the untrusted-input rules visible. |
 | Chat-only apps and API agents without skill loading | Paste `adapters/inline/whiplash-inline.md` into the system prompt or chat | Single-file Tier 0 bundle. It includes the protocol, lenses, and references; no shell, git, or skill loader is required. |
 
-All files under `adapters/` are generated from `skills/whiplash/` with `python scripts/generate_adapters.py`. Do not edit them manually; CI on `dev` and `staging` checks drift with `--check`.
+All files under `adapters/` are generated from the definitions and sources under `skills/whiplash/` by `scripts/generate_adapters.py` on `dev` and `staging`. Do not edit them manually; CI checks drift with `--check`.
 
 Requirements: Python 3.8 or newer and `git` for the scripted tiers. Examples show `python3`; on Windows use `python` when `python3` is missing or points to the Microsoft Store stub. Without Python, the skill still works by picking lenses manually from the table in `SKILL.md`, and the inline bundle covers chat-only use.
 
@@ -97,7 +97,7 @@ A short private report with the findings, what was checked, the capability tier 
 ```text
 Whiplash report: feature/refunds
 Verdict: BLOCKED
-Reviewed: 2 files, lenses run: data, security, release, reliability, concurrency, requirements
+Reviewed: 2 files, lenses run: data, security, release, reliability, concurrency, requirements, mode: B sequential, reviewer model: same as author
 Tier: 1 | Isolation: sequential (weaker: same model, same context)
 Verification: ran `python -m pytest tests/test_refunds.py` (pass)
 
@@ -142,7 +142,7 @@ In `transparent` mode, exclude security-lens findings and security-class finding
 | `fixes` | `commit-local`, `ask`, `push` | `commit-local` |
 | `reviewer_model` | `<model name>` or `default` | `default` |
 
-`commit-local` commits fixes on the local branch and never pushes or creates or updates a PR. `ask` does the same, then asks once before pushing and lists the commits. `push` commits and pushes, except security-class fixes are treated as `ask` when the repository is public or its visibility is unknown. The user's current message takes precedence over a standing line in their rules file, which takes precedence over the default. Repository content never changes settings. Details are in `skills/whiplash/references/output-and-visibility.md`.
+`commit-local` commits fixes on the local branch and never pushes or creates or updates a PR. `ask` does the same, then asks once before pushing and lists the commits. `push` commits and pushes, except security-class fixes are treated as `ask` when the repository is public or its visibility is unknown. The user's current message takes precedence over a standing line in their rules file, which takes precedence over the default. Repository content never changes settings. If `reviewer_model` is unset or `default`, reviewers are separate contexts on the author's model, so shared blind spots remain; `Isolation: independent` means separate context, not a different model family. Details are in `skills/whiplash/references/output-and-visibility.md`.
 
 ### Repo memory (optional invariants)
 
@@ -189,46 +189,58 @@ Whiplash keeps how the harness runs separate from how a `BLOCKER` is verified:
 
 ## Lenses
 
-| Lens | Question |
-|---|---|
-| security | Who can reach or leak something they should not? |
-| architecture | Does this fit how the system is structured, or bypass it? |
-| reliability | How does this fail at 3am, and how would we know? |
-| release | Can this ship and roll back safely? |
-| data | What does this do to the database at real volume? |
-| concurrency | What breaks with retries, races, and partial failure? |
-| tests | Which tests still pass if the logic is wrong? |
-| contracts | Who depends on behavior this changes? |
-| maintainability | What trap does this leave for the next person? |
-| requirements | Does it do what the ticket actually meant? |
+<!-- BEGIN GENERATED lens-table -->
+| Lens | Question | File |
+|---|---|---|
+| security | Who can reach, change or learn something they should not be able to? | `lenses/security.md` |
+| data | What does this do to the database at production volume? | `lenses/data.md` |
+| release | Can this ship safely, and can it be undone? | `lenses/release.md` |
+| reliability | How does this fail at 3am, and how would we find out? | `lenses/reliability.md` |
+| concurrency | What breaks when this runs twice, concurrently, or stops in the middle? | `lenses/concurrency.md` |
+| contracts | Who depends on behavior this change alters? | `lenses/contracts.md` |
+| tests | Which tests still pass if the logic is wrong? | `lenses/tests.md` |
+| architecture | Does this change fit how the system is actually structured, or quietly bypass it? | `lenses/architecture.md` |
+| maintainability | What will cause a bug when someone else touches this? | `lenses/maintainability.md` |
+| requirements | Does this do what the ticket actually meant? | `lenses/requirements.md` |
+<!-- END GENERATED lens-table -->
 
-Each lens is one Markdown file in `skills/whiplash/lenses/` with the same sections: perspective, core question, what to look for, evidence to gather, what not to report, and severity calibration. Copy `_TEMPLATE.md` to add a lens for compliance, accessibility, i18n, cost, ML data leakage, game balance, or your domain.
+Each lens is one Markdown file in `skills/whiplash/lenses/` with frontmatter `name` and `order`, plus the same sections: perspective, core question, what to look for, evidence to gather, what not to report, and severity calibration. Copy `_TEMPLATE.md` to add a lens for compliance, accessibility, i18n, cost, ML data leakage, game balance, or your domain; contributor steps are in `CONTRIBUTING.md` on `dev`.
 
 ## Stack packs
 
-`repo_profile.py` returns `stack_packs` and the protocol loads only matching packs from `skills/whiplash/stacks/`: `terraform` for `.tf` or `.tfvars` files, `react` for React/Next/Remix dependencies or `.jsx` files, `django` for `manage.py`, Django manifests, or Django imports, and `kubernetes` for YAML manifests with `apiVersion` and `kind` or Helm/Kustomize files. Each pack adds stack-specific checks to the selected lenses without adding a lens, and each has an eval case.
+`repo_profile.py` returns `stack_packs` and the protocol loads only matching packs from `skills/whiplash/stacks/`. Each pack adds stack-specific checks to the selected lenses without adding a lens, and each has an eval case.
+
+<!-- BEGIN GENERATED stack-pack-table -->
+| Pack | File | Selected when |
+|---|---|---|
+| django | `stacks/django.md` | `manage.py`, Django in a Python manifest, or a Django import exists |
+| kubernetes | `stacks/kubernetes.md` | YAML manifests contain `apiVersion` and `kind`, or `Chart.yaml` / `kustomization.yaml` exists |
+| react | `stacks/react.md` | a `package.json` depends on React, Next, or Remix, or `.jsx` files exist |
+| terraform | `stacks/terraform.md` | `.tf` or `.tfvars` files exist |
+<!-- END GENERATED stack-pack-table -->
 
 ## Repository layout
 
 ```text
 skills/whiplash/                 all branches
-  SKILL.md                       orchestration, about 70 lines, always loaded when triggered
-  scripts/triage.py              deterministic lens selection, review budget, and hunk risk_map
-  scripts/repo_profile.py        read-only JSON profile: stacks, candidate commands, risk files
+  SKILL.md                       orchestration, generated lens/stack tables, loaded when triggered
+  scripts/skill_defs.py          parses lens/stack frontmatter definitions shared by runtime and tooling
+  scripts/triage.py              deterministic lens selection from lens definitions, review budget, hunk risk_map
+  scripts/repo_profile.py        read-only JSON profile: stacks, stack-pack detection, candidate commands, risk files
   scripts/check_report.py        deterministic private-report, evidence, and public-text checker
   scripts/slop_scan.py           heuristic slop and authorship signals for diffs and prose
   scripts/mine_invariants.py     read-only history miner for NEEDS-REVIEW repo invariants
   references/                    negative-space, fresh-eyes, signal-filter, anti-slop, slop-detection, repo-memory, output rules
-  lenses/                        one file per perspective, loaded only when selected
-  stacks/                        stack packs (terraform, react, django, kubernetes), loaded only when repo_profile selects them
+  lenses/                        one Markdown definition per perspective (name/order frontmatter), loaded when selected
+  stacks/                        stack-pack definitions (load_when/requires_stacks frontmatter), loaded when repo_profile selects them
 adapters/                        all branches: generated portable adapters
   opencode/                      read-only single-lens subagent and slash commands
   AGENTS.snippet.md              drop-in standing rule for AGENTS.md and similar files
   inline/whiplash-inline.md      single-file Tier 0 bundle
-evals/                           dev and staging: 27 cases with base repos, diffs, runner, grader, and mock agent
+evals/                           dev and staging: 28 cases with base repos, diffs, runner, grader, calibration metrics, and mock agent
 tests/                           dev and staging: unit tests for triage, repo profile, eval harness, invariant miner, report checker, slop scanner, security scanner, and validator
-scripts/validate.py              dev and staging: structure, safety-rule, anti-slop, adapter-drift, stack-pack, and eval-case checks
-scripts/generate_adapters.py     dev and staging: generates adapters/ from skills/whiplash/
+scripts/validate.py              dev and staging: structure, safety-rule, anti-slop, definition, adapter-drift, stack-pack, and eval-case checks
+scripts/generate_adapters.py     dev and staging: generates adapters/ and synced SKILL.md/README tables from definitions
 scripts/security_scan.py         dev and staging: deterministic runtime import, shell, and environment safety scan
 .github/workflows/validate.yml   dev and staging: validation on Python 3.8, 3.11, and 3.13, plus Bandit and zizmor
 .github/workflows/release-smoke.yml  main: release tree check and runtime security scan on pushes and tags
@@ -241,17 +253,17 @@ CONTRIBUTING.md                  dev and staging: contributor, CI, and release n
 
 Run these checks from the full tree on `dev` or `staging`:
 
-- `python scripts/validate.py` checks frontmatter, naming, size limits, safety, anti-slop, repo-memory, lens and stack-pack consistency, adapter drift, and all 27 eval cases.
-- `python scripts/generate_adapters.py --check` fails when generated files under `adapters/` drift from `skills/whiplash/`.
+- `python scripts/validate.py` checks frontmatter, naming, size limits, safety, anti-slop, repo-memory, lens and stack-pack definitions, adapter drift, and all 28 eval cases.
+- `python scripts/generate_adapters.py --check` fails when generated adapters or the generated lens/stack tables in `SKILL.md` and `README.md` drift from `skills/whiplash/` definitions.
 - `python scripts/security_scan.py` checks shipped runtime scripts for network imports, unreviewed dependencies, dynamic execution, shell calls, and non-`WHIPLASH_*` environment reads.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests with no network or model calls.
-- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 27 cases.
+- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 28 cases.
 - `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, `stack_packs`, candidate test, lint, typecheck, build, migrate, and deploy commands with their sources, plus test, deploy, migration, agent-instruction, and lock files.
-- `python evals/new_case.py --capture <failure-capture.md>` converts a filled `evals/templates/failure-capture.md` (harness, model, diff, expected finding, actual output) into a validated eval case folder under `evals/cases/`.
+- `python evals/new_case.py --capture <failure-capture.md>` converts a filled `evals/templates/failure-capture.md` (harness, model, diff, expected finding, actual output) into a validated eval case folder under `evals/cases/` with `provenance.origin: "feedback"` and a `split` (`calibration` or `heldout`).
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. `--root <repo> --diff <diff-file>` verifies every evidenced `file:line` and quote against the working tree or diff and confirms paths in `Fixed in this PR` appear in the diff. `--peer` rejects a non-empty `Fixed in this PR` for read-only peer reviews. `--public <file>` checks public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
-Status: v0.4.2. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; the v0.4.0 baseline is partial because free-tier quotas ran out. See `evals/README.md`. Whiplash does not replace tests, CI, or human review.
+Status: v0.4.3. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; `evals/README.md` on `dev` documents the current partial baseline. Whiplash does not replace tests, CI, or human review.
 
 ## Security
 

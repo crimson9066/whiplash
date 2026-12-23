@@ -29,13 +29,27 @@ class EvalHarnessTests(unittest.TestCase):
             self.assertEqual(summary["invariant_violations"], 0)
             self.assertEqual(summary["unmatched_findings_per_run"], 0.0)
             self.assertEqual(summary["report_contract_pass_rate"], 1.0)
+            self.assertEqual(summary["case_pass_rate"], 1.0)
+            self.assertEqual(summary["finding_precision"], 1.0)
+            self.assertEqual(summary["restraint_findings_per_run"], 0.0)
             self.assertEqual(summary["cases_passed"], len(summary["cases"]))
             self.assertGreater(summary["approx_cost"]["mean_lenses_run"], 0.0)
+            self.assertGreater(summary["approx_cost"]["mean_tokens_per_run"], 0.0)
+            self.assertGreater(summary["approx_cost"]["mean_wall_seconds"], 0.0)
+            self.assertIn("recall", summary["by_kind"])
+            self.assertIn("restraint", summary["by_kind"])
+            self.assertEqual(summary["by_split"]["calibration"]["total_runs"], len(summary["cases"]))
+            self.assertEqual(summary["by_origin"]["feedback"]["total_runs"], 1)
             case01 = next(g for g in summary["cases"] if g["case_id"] == "01-refund-endpoint")
             self.assertEqual(case01["header"]["tier"], 2)
             self.assertEqual(case01["header"]["isolation"], "independent")
             self.assertEqual(case01["header"]["verdict"], "BLOCKED")
             self.assertEqual(case01["cost_approx"]["lenses_run_count"], 4)
+            case28 = next(g for g in summary["cases"] if g["case_id"] == "28-go-python-helpers-restraint")
+            self.assertEqual(case28["origin"], "feedback")
+            self.assertEqual(case28["split"], "calibration")
+            self.assertEqual(set(case28["triage"]["lenses"]), {"tests", "requirements"})
+            self.assertIn("Breakdown by kind", eval_run.format_summary_md(summary))
 
     def test_noisy_fails_every_restraint_case(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -44,6 +58,9 @@ class EvalHarnessTests(unittest.TestCase):
             )
             self.assertEqual(summary["restraint_pass_rate"], 0.0)
             self.assertGreater(summary["unmatched_findings_per_run"], 0.0)
+            self.assertLess(summary["finding_precision"], 1.0)
+            self.assertGreater(summary["finding_precision"], 0.0)
+            self.assertEqual(summary["restraint_findings_per_run"], 1.0)
             restraint_cases = [g for g in summary["cases"] if g["expect_findings"] == "none"]
             self.assertTrue(restraint_cases)
             for g in restraint_cases:
@@ -269,6 +286,77 @@ class EvalHarnessTests(unittest.TestCase):
                 universal_newlines=True,
             )
             self.assertNotEqual(proc.returncode, 0, proc.stdout)
+
+    def test_compare_gates_precision_noise_heldout_and_optional_cost(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = {
+                "macro_recall": 1.0,
+                "restraint_pass_rate": 1.0,
+                "finding_precision": 0.9,
+                "unmatched_findings_per_run": 0.1,
+                "invariant_violations": 0,
+                "approx_cost": {"mean_tokens_per_run": 100.0},
+                "by_split": {"heldout": {"macro_recall": 1.0, "finding_precision": 1.0}},
+            }
+            cases = (
+                ("precision", {"finding_precision": 0.8}, [], "finding_precision dropped"),
+                ("noise", {"unmatched_findings_per_run": 0.2}, [], "unmatched_findings_per_run rose"),
+                ("heldout", {"by_split": {"heldout": {"macro_recall": 0.9, "finding_precision": 1.0}}}, [], "heldout.macro_recall dropped"),
+                ("cost-blocked", {"approx_cost": {"mean_tokens_per_run": 130.0}}, ["--max-cost-regression", "0.2"], "mean_tokens_per_run rose"),
+            )
+            for label, change, extra, needle in cases:
+                with self.subTest(label=label):
+                    a = os.path.join(temp, label + "-a.json")
+                    b = os.path.join(temp, label + "-b.json")
+                    with open(a, "w", encoding="utf-8") as f:
+                        json.dump(base, f)
+                    candidate = dict(base, **change)
+                    with open(b, "w", encoding="utf-8") as f:
+                        json.dump(candidate, f)
+                    proc = subprocess.run(
+                        [sys.executable, EVAL_RUN, "compare", a, b] + extra,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        universal_newlines=True,
+                    )
+                    self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                    self.assertIn(needle, proc.stdout)
+            cost_a = os.path.join(temp, "cost-a.json")
+            cost_b = os.path.join(temp, "cost-b.json")
+            with open(cost_a, "w", encoding="utf-8") as f:
+                json.dump(base, f)
+            with open(cost_b, "w", encoding="utf-8") as f:
+                json.dump(dict(base, approx_cost={"mean_tokens_per_run": 130.0}), f)
+            proc = subprocess.run(
+                [sys.executable, EVAL_RUN, "compare", cost_a, cost_b],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                universal_newlines=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("mean_tokens_per_run", proc.stdout)
+
+    def test_summary_breakdowns_for_heldout_feedback_and_precision(self):
+        report = "Not fixed (your call)\n- Inconsistent naming [FYI, likely]\n"
+        base_case = eval_run.load_case("02-clean-change")
+        clean = eval_run.grade_case(base_case, "")
+        self.assertIsNone(clean["finding_precision"])
+        noisy = eval_run.grade_case(base_case, report)
+        self.assertEqual(noisy["finding_precision"], 0.0)
+        self.assertEqual(noisy["unmatched_findings_count"], 1)
+        heldout = dict(base_case, split="heldout", provenance={"origin": "feedback"})
+        grade = eval_run.grade_case(heldout, "")
+        self.assertEqual(grade["split"], "heldout")
+        self.assertEqual(grade["origin"], "feedback")
+        combined = eval_run.aggregate_grades([clean, grade], condition="skill", repeats=1)
+        self.assertEqual(combined["by_split"]["calibration"]["total_runs"], 1)
+        self.assertEqual(combined["by_split"]["heldout"]["total_runs"], 1)
+        self.assertEqual(combined["by_origin"]["synthetic"]["total_runs"], 1)
+        self.assertEqual(combined["by_origin"]["feedback"]["total_runs"], 1)
+        md = eval_run.format_summary_md(combined)
+        self.assertIn("Breakdown by split", md)
+        self.assertIn("`heldout`", md)
+        self.assertIn("Breakdown by origin", md)
 
 
 class ReportParserAndGradingTests(unittest.TestCase):

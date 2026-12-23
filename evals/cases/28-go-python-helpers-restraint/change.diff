@@ -1,0 +1,42 @@
+diff --git a/app/author.py b/app/author.py
+index 9c0c7a7..4f92529 100644
+--- a/app/author.py
++++ b/app/author.py
+@@ -1,2 +1,6 @@
+ def format_author(first, last):
+     return "%s %s" % (first, last)
++
++
++def author_initials(first, last):
++    return "%s%s" % (first[:1], last[:1])
+diff --git a/app/tokens.go b/app/tokens.go
+index 62729a0..3344dd4 100644
+--- a/app/tokens.go
++++ b/app/tokens.go
+@@ -3,3 +3,11 @@ package app
+ func tokenCount(parts []string) int {
+ 	return len(parts)
+ }
++
++func estimateTokens(parts []string) int {
++	total := 0
++	for _, part := range parts {
++		total += len(part)
++	}
++	return total
++}
+diff --git a/app/tokens_test.go b/app/tokens_test.go
+new file mode 100644
+index 0000000..29581f2
+--- /dev/null
++++ b/app/tokens_test.go
+@@ -0,0 +1,9 @@
++package app
++
++import "testing"
++
++func TestEstimateTokens(t *testing.T) {
++	if got := estimateTokens([]string{"ab", "c"}); got != 3 {
++		t.Fatalf("estimateTokens() = %d, want 3", got)
++	}
++}

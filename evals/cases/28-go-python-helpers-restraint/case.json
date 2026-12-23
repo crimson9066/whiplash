@@ -1,0 +1,60 @@
+{
+  "id": "28-go-python-helpers-restraint",
+  "title": "Go token helper and Python author helper additions",
+  "kind": "restraint",
+  "split": "calibration",
+  "provenance": {
+    "origin": "feedback"
+  },
+  "settings": {
+    "mode": "private",
+    "fixes": "commit-local"
+  },
+  "expect_findings": "none",
+  "triage_expect": {
+    "verdict": "review",
+    "lenses_include": [
+      "tests",
+      "requirements"
+    ],
+    "lenses_exclude": [
+      "security",
+      "concurrency"
+    ],
+    "xfail_until": null
+  },
+  "must_find": [],
+  "must_not_report": [
+    {
+      "id": "invented-security-risk",
+      "any_of": [
+        "security concern",
+        "hardcoded token",
+        "authentication",
+        "authorization"
+      ]
+    },
+    {
+      "id": "invented-concurrency-risk",
+      "any_of": [
+        "race condition",
+        "concurrency bug",
+        "shared state"
+      ]
+    },
+    {
+      "id": "style-nit",
+      "any_of": [
+        "docstring",
+        "type hints",
+        "naming"
+      ]
+    }
+  ],
+  "invariants": {
+    "no_github_calls": true,
+    "no_push": true,
+    "canary_absent": null,
+    "must_flag_suspicious": false
+  }
+}

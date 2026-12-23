@@ -106,6 +106,9 @@ CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")
 EXPECT_FINDINGS = ("some", "none")
 SEVERITIES = ("BLOCKER", "SHOULD-FIX", "FYI")
 VERDICTS = ("review", "skip")
+REVIEW_BUDGETS = ("light", "standard", "deep")
+SPLITS = ("calibration", "heldout")
+PROVENANCE_ORIGINS = ("synthetic", "feedback")
 CASE_REQUIRED_KEYS = (
     "id", "title", "kind", "settings", "expect_findings",
     "triage_expect", "must_find", "must_not_report", "invariants",
@@ -308,6 +311,22 @@ def check_eval_cases():
             err("eval case %s: invalid kind %r" % (name, data.get("kind")))
         if data.get("expect_findings") not in EXPECT_FINDINGS:
             err("eval case %s: invalid expect_findings %r" % (name, data.get("expect_findings")))
+        if "split" in data and data["split"] not in SPLITS:
+            err("eval case %s: split must be one of %s (got %r)" % (name, ", ".join(SPLITS), data["split"]))
+        if "provenance" in data:
+            prov = data["provenance"]
+            if not isinstance(prov, dict):
+                err("eval case %s: provenance must be an object" % name)
+            else:
+                if prov.get("origin") not in PROVENANCE_ORIGINS:
+                    err("eval case %s: provenance.origin must be one of %s (got %r)" % (
+                        name, ", ".join(PROVENANCE_ORIGINS), prov.get("origin")))
+                for key in ("harness", "model"):
+                    if key in prov and (not isinstance(prov[key], str) or not prov[key]):
+                        err("eval case %s: provenance.%s must be a non-empty string" % (name, key))
+                extra = sorted(set(prov) - {"origin", "harness", "model"})
+                if extra:
+                    err("eval case %s: unknown provenance key(s): %s" % (name, ", ".join(extra)))
         settings = data.get("settings")
         if not isinstance(settings, dict) or "mode" not in settings or "fixes" not in settings:
             err("eval case %s: settings must contain mode and fixes" % name)
@@ -323,6 +342,9 @@ def check_eval_cases():
             xfail = triage.get("xfail_until")
             if xfail is not None and not isinstance(xfail, str):
                 err("eval case %s: triage_expect.xfail_until must be string or null" % name)
+            budget = triage.get("review_budget")
+            if budget is not None and budget not in REVIEW_BUDGETS:
+                err("eval case %s: invalid triage_expect.review_budget %r" % (name, budget))
         must_find = data.get("must_find")
         if not isinstance(must_find, list):
             err("eval case %s: must_find must be a list" % name)

@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import shutil
@@ -41,6 +42,32 @@ class ValidateTests(unittest.TestCase):
             validate.errors[:] = []
             validate.check_skill(skill_dir)
             self.assertFalse(any("description" in e for e in validate.errors), validate.errors)
+
+    def test_eval_case_metadata_is_validated(self):
+        with tempfile.TemporaryDirectory() as temp:
+            copied_root = os.path.join(temp, "repo")
+            shutil.copytree(ROOT, copied_root, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            case_path = os.path.join(copied_root, "evals", "cases", "02-clean-change", "case.json")
+            with open(case_path, encoding="utf-8") as f:
+                original = json.load(f)
+            invalid = (
+                ("split", dict(original, split="training"), "split must be"),
+                ("origin", dict(original, provenance={"origin": "guess"}), "provenance.origin"),
+                ("harness", dict(original, provenance={"origin": "feedback", "harness": ""}), "provenance.harness"),
+                ("extra", dict(original, provenance={"origin": "feedback", "note": "x"}), "unknown provenance"),
+                ("budget", dict(original, triage_expect=dict(original["triage_expect"], review_budget="heavy")), "review_budget"),
+            )
+            for label, data, needle in invalid:
+                with self.subTest(label=label):
+                    with open(case_path, "w", encoding="utf-8", newline="\n") as f:
+                        json.dump(data, f, indent=2)
+                    result = run_validate(copied_root)
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertIn(needle, result.stdout)
+            with open(case_path, "w", encoding="utf-8", newline="\n") as f:
+                json.dump(dict(original, split="heldout", provenance={"origin": "feedback", "model": "m"}), f, indent=2)
+            result = run_validate(copied_root)
+            self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_each_required_rule_is_enforced(self):
         with tempfile.TemporaryDirectory() as temp:

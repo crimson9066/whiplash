@@ -57,29 +57,35 @@ Script examples use `python3`; on Windows use `python` when `python3` is missing
 
 `repo_profile.py` returns `stack_packs`: stack-specific packs to load on top of the triaged lenses. Load a pack only when its id is in `stack_packs` (without a repo checkout, such as a peer PR diff, use only stacks evident in the diff). A pack adds concrete checks to the selected lenses; it never adds a lens or relaxes the report contract.
 
+<!-- BEGIN GENERATED stack-pack-table -->
 | Pack | File | Selected when |
 |---|---|---|
-| terraform | `stacks/terraform.md` | `.tf` or `.tfvars` files exist |
-| react | `stacks/react.md` | a `package.json` depends on React, Next, or Remix, or `.jsx` files exist |
 | django | `stacks/django.md` | `manage.py`, Django in a Python manifest, or a Django import exists |
 | kubernetes | `stacks/kubernetes.md` | YAML manifests contain `apiVersion` and `kind`, or `Chart.yaml` / `kustomization.yaml` exists |
+| react | `stacks/react.md` | a `package.json` depends on React, Next, or Remix, or `.jsx` files exist |
+| terraform | `stacks/terraform.md` | `.tf` or `.tfvars` files exist |
+<!-- END GENERATED stack-pack-table -->
+
+Add a pack by defining `stacks/<id>.md` frontmatter (`name`, `load_when`, `requires_stacks`), adding its detector to `scripts/repo_profile.py`, and regenerating adapters.
 
 ## Lenses
 
-| Lens | The question it asks | File |
+<!-- BEGIN GENERATED lens-table -->
+| Lens | Question | File |
 |---|---|---|
-| security | Who can reach or leak something they should not? | `lenses/security.md` |
-| architecture | Does this fit the system, or quietly fight it? | `lenses/architecture.md` |
-| reliability | How does this fail at 3am, and how would we know? | `lenses/reliability.md` |
-| release | Can this ship and roll back safely? | `lenses/release.md` |
-| data | What does this do to the database at real volume? | `lenses/data.md` |
-| concurrency | What breaks with retries, races and partial failure? | `lenses/concurrency.md` |
+| security | Who can reach, change or learn something they should not be able to? | `lenses/security.md` |
+| data | What does this do to the database at production volume? | `lenses/data.md` |
+| release | Can this ship safely, and can it be undone? | `lenses/release.md` |
+| reliability | How does this fail at 3am, and how would we find out? | `lenses/reliability.md` |
+| concurrency | What breaks when this runs twice, concurrently, or stops in the middle? | `lenses/concurrency.md` |
+| contracts | Who depends on behavior this change alters? | `lenses/contracts.md` |
 | tests | Which tests still pass if the logic is wrong? | `lenses/tests.md` |
-| contracts | Who depends on behavior this changes? | `lenses/contracts.md` |
-| maintainability | What trap does this leave for the next person? | `lenses/maintainability.md` |
-| requirements | Does it do what the ticket actually meant? | `lenses/requirements.md` |
+| architecture | Does this change fit how the system is actually structured, or quietly bypass it? | `lenses/architecture.md` |
+| maintainability | What will cause a bug when someone else touches this? | `lenses/maintainability.md` |
+| requirements | Does this do what the ticket actually meant? | `lenses/requirements.md` |
+<!-- END GENERATED lens-table -->
 
-Add a lens by copying `lenses/_TEMPLATE.md`, adding a row above, adding it to `LENS_ORDER`, and adding a trigger in `scripts/triage.py`.
+Add a lens by copying `lenses/_TEMPLATE.md`, setting `name` and `order` in its frontmatter, filling in the sections, and adding a trigger in `scripts/triage.py`; regenerate adapters to refresh this table and the commands.
 
 ## Efficiency rules
 

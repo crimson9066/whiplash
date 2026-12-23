@@ -1,3 +1,9 @@
+---
+name: react
+load_when: "a `package.json` depends on React, Next, or Remix, or `.jsx` files exist"
+requires_stacks: [node]
+---
+
 # React stack pack
 
 Load only when `repo_profile.py` lists `react` in `stack_packs`.

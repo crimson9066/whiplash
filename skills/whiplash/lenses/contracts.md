@@ -1,3 +1,8 @@
+---
+name: contracts
+order: 6
+---
+
 # Contracts
 
 ## Perspective

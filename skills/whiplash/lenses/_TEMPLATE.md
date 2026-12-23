@@ -1,3 +1,8 @@
+---
+name: <name>
+order: <number>
+---
+
 # <Lens name>
 
 ## Perspective

@@ -60,7 +60,7 @@ The skill follows the [Agent Skills specification](https://agentskills.io/specif
 | Rules-file harnesses such as Codex, Cursor, GitHub Copilot, Gemini CLI, Windsurf, Cline, and Roo Code | Install the skill with the `skills` CLI, or paste `adapters/AGENTS.snippet.md` into `AGENTS.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `GEMINI.md`, or your harness rules file | The snippet tells the agent when to invoke the skill and keeps the untrusted-input rules visible. |
 | Chat-only apps and API agents without skill loading | Paste `adapters/inline/whiplash-inline.md` into the system prompt or chat | Single-file Tier 0 bundle. It includes the protocol, lenses, and references; no shell, git, or skill loader is required. |
 
-All files under `adapters/` are generated from `skills/whiplash/` with `python scripts/generate_adapters.py`. Do not edit them manually; CI on `dev` and `staging` checks drift with `--check`.
+All files under `adapters/` are generated from the definitions and sources under `skills/whiplash/` by `scripts/generate_adapters.py` on `dev` and `staging`. Do not edit them manually; CI checks drift with `--check`.
 
 Requirements: Python 3.8 or newer and `git` for the scripted tiers. Examples show `python3`; on Windows use `python` when `python3` is missing or points to the Microsoft Store stub. Without Python, the skill still works by picking lenses manually from the table in `SKILL.md`, and the inline bundle covers chat-only use.
 
@@ -204,7 +204,7 @@ Whiplash keeps how the harness runs separate from how a `BLOCKER` is verified:
 | requirements | Does this do what the ticket actually meant? | `lenses/requirements.md` |
 <!-- END GENERATED lens-table -->
 
-Each lens is one Markdown file in `skills/whiplash/lenses/` with frontmatter `name` and `order`, plus the same sections: perspective, core question, what to look for, evidence to gather, what not to report, and severity calibration. Copy `_TEMPLATE.md` to add a lens for compliance, accessibility, i18n, cost, ML data leakage, game balance, or your domain, then add its trigger in `scripts/triage.py` and regenerate adapters.
+Each lens is one Markdown file in `skills/whiplash/lenses/` with frontmatter `name` and `order`, plus the same sections: perspective, core question, what to look for, evidence to gather, what not to report, and severity calibration. Copy `_TEMPLATE.md` to add a lens for compliance, accessibility, i18n, cost, ML data leakage, game balance, or your domain; contributor steps are in `CONTRIBUTING.md` on `dev`.
 
 ## Stack packs
 
@@ -263,7 +263,7 @@ Run these checks from the full tree on `dev` or `staging`:
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. `--root <repo> --diff <diff-file>` verifies every evidenced `file:line` and quote against the working tree or diff and confirms paths in `Fixed in this PR` appear in the diff. `--peer` rejects a non-empty `Fixed in this PR` for read-only peer reviews. `--public <file>` checks public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 
-Status: v0.4.3. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; the v0.4.0 baseline is partial because free-tier quotas ran out. See `evals/README.md`. Whiplash does not replace tests, CI, or human review.
+Status: v0.4.3. The triage, report checker, repo profile, stack packs, peer PR mode, evidence verification, failure capture, release smoke check, security scan, and slop scanner are covered by deterministic tests. Live model benchmarking runs locally with your own model and credits; `evals/README.md` on `dev` documents the current partial baseline. Whiplash does not replace tests, CI, or human review.
 
 ## Security
 

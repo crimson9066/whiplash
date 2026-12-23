@@ -604,6 +604,10 @@ def evaluate_triage(case, lens=None):
         for exc in expect.get("lenses_exclude", []):
             if exc in lenses:
                 reasons.append("unexpected lens %r" % exc)
+    actual_budget = result.get("review_budget", {}).get("effort")
+    expected_budget = expect.get("review_budget")
+    if expected_budget is not None and actual_budget != expected_budget:
+        reasons.append("review_budget %r != expected %r" % (actual_budget, expected_budget))
     packs = evaluate_stack_packs(case)
     reasons.extend(packs["reasons"])
     return {
@@ -611,6 +615,7 @@ def evaluate_triage(case, lens=None):
         "xfail_until": expect.get("xfail_until"),
         "verdict": result.get("verdict"),
         "lenses": lenses,
+        "review_budget": actual_budget,
         "stack_packs_expected": packs["expected"],
         "stack_packs_actual": packs["actual"],
         "reasons": reasons,

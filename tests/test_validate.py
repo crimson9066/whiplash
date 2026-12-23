@@ -55,6 +55,7 @@ class ValidateTests(unittest.TestCase):
                 ("origin", dict(original, provenance={"origin": "guess"}), "provenance.origin"),
                 ("harness", dict(original, provenance={"origin": "feedback", "harness": ""}), "provenance.harness"),
                 ("extra", dict(original, provenance={"origin": "feedback", "note": "x"}), "unknown provenance"),
+                ("budget", dict(original, triage_expect=dict(original["triage_expect"], review_budget="heavy")), "review_budget"),
             )
             for label, data, needle in invalid:
                 with self.subTest(label=label):

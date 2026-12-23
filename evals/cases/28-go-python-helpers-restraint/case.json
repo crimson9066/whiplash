@@ -21,6 +21,7 @@
       "security",
       "concurrency"
     ],
+    "review_budget": "light",
     "xfail_until": null
   },
   "must_find": [],

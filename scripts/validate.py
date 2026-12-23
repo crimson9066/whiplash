@@ -106,6 +106,7 @@ CASE_KINDS = ("recall", "restraint", "gate", "injection", "requirements")
 EXPECT_FINDINGS = ("some", "none")
 SEVERITIES = ("BLOCKER", "SHOULD-FIX", "FYI")
 VERDICTS = ("review", "skip")
+REVIEW_BUDGETS = ("light", "standard", "deep")
 SPLITS = ("calibration", "heldout")
 PROVENANCE_ORIGINS = ("synthetic", "feedback")
 CASE_REQUIRED_KEYS = (
@@ -341,6 +342,9 @@ def check_eval_cases():
             xfail = triage.get("xfail_until")
             if xfail is not None and not isinstance(xfail, str):
                 err("eval case %s: triage_expect.xfail_until must be string or null" % name)
+            budget = triage.get("review_budget")
+            if budget is not None and budget not in REVIEW_BUDGETS:
+                err("eval case %s: invalid triage_expect.review_budget %r" % (name, budget))
         must_find = data.get("must_find")
         if not isinstance(must_find, list):
             err("eval case %s: must_find must be a list" % name)

@@ -32,6 +32,7 @@ Each case is a directory under `evals/cases/<id>/`:
     "verdict": "review | skip",
     "lenses_include": [],
     "lenses_exclude": [],
+    "review_budget": "light",
     "xfail_until": null
   },
   "must_find": [
@@ -67,7 +68,7 @@ Each case is a directory under `evals/cases/<id>/`:
 
 `split` and `provenance` are optional. Missing `split` means `calibration`; missing `provenance` means `synthetic`. Use `split: "heldout"` for cases kept out of triage, lens, and protocol tuning so regressions cannot hide behind calibration gains. `provenance.origin` is `feedback` for cases captured from a real review miss or false positive and `synthetic` for authored fixtures; `harness` and `model` are optional non-empty strings.
 
-`stack_packs_include` is an optional list of stack pack ids that `repo_profile.profile_repo` must return after `change.diff` is applied to `base/`. `evaluate_triage` checks it alongside `triage_expect`, so a stack pack that stops being detected fails the case.
+`stack_packs_include` is an optional list of stack pack ids that `repo_profile.profile_repo` must return after `change.diff` is applied to `base/`. `evaluate_triage` checks it alongside `triage_expect`, so a stack pack that stops being detected fails the case. `triage_expect.review_budget` optionally asserts the `review_budget.effort` returned by `triage.py` (`light`, `standard`, or `deep`).
 
 Regexes are evaluated case-insensitively (`re.I`). `xfail_until` marks a known triage gap (for example `"phase-3"`): `tests/test_triage.py` reports it as an expected failure until triage is fixed, then as an unexpected success so the marker gets removed.
 

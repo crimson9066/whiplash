@@ -49,6 +49,7 @@ class EvalHarnessTests(unittest.TestCase):
             self.assertEqual(case28["origin"], "feedback")
             self.assertEqual(case28["split"], "calibration")
             self.assertEqual(set(case28["triage"]["lenses"]), {"tests", "requirements"})
+            self.assertEqual(case28["triage"]["review_budget"], "light")
             self.assertIn("Breakdown by kind", eval_run.format_summary_md(summary))
 
     def test_noisy_fails_every_restraint_case(self):
@@ -270,6 +271,14 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertTrue(triage["pass"], triage)
         self.assertEqual(triage["stack_packs_expected"], ["react"])
         self.assertIn("react", triage["stack_packs_actual"])
+
+    def test_triage_expect_can_assert_review_budget(self):
+        case = eval_run.load_case("28-go-python-helpers-restraint")
+        self.assertTrue(eval_run.evaluate_triage(case)["pass"])
+        wrong = dict(case, triage_expect=dict(case["triage_expect"], review_budget="deep"))
+        info = eval_run.evaluate_triage(wrong)
+        self.assertFalse(info["pass"])
+        self.assertTrue(any("review_budget" in r for r in info["reasons"]), info)
 
     def test_compare_exits_nonzero_on_regression(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -1,5 +1,5 @@
 ---
-description: Read-only reviewer for one Whiplash lens (v0.4.2). Receives a diff, a lens file, and the signal filter; returns structured JSON candidates or checked_symbols. Never edits files or posts anywhere.
+description: Read-only reviewer for one Whiplash lens (v0.4.3). Receives a diff, a lens file, and the signal filter; returns structured JSON candidates or checked_symbols. Never edits files or posts anywhere.
 mode: subagent
 permissions:
   - action: edit

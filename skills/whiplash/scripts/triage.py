@@ -22,10 +22,12 @@ import subprocess
 import sys
 from collections import defaultdict
 
-LENS_ORDER = [
-    "security", "data", "release", "reliability", "concurrency",
-    "contracts", "tests", "architecture", "maintainability", "requirements",
-]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import skill_defs  # noqa: E402
+
+LENS_DEFS = skill_defs.load_lenses()
+LENS_ORDER = [lens["name"] for lens in LENS_DEFS]
+LENS_FILES = {lens["name"]: lens["file"] for lens in LENS_DEFS}
 DEFAULT_MAX_LENSES = 6
 MIN_SCORE = 2  # a lens needs this much evidence to be picked on signals alone
 MAX_RISK_MAP = 60
@@ -66,7 +68,13 @@ RE_DEPLOY = re.compile(
     r"(^|/)flake\.nix$|\.nix$|\.bicep$",
     re.I,
 )
-RE_SEC_PATH = re.compile(r"auth|login|signin|session|token|passw|permission|acl|rbac|oauth|jwt|crypto|secret|csrf|cors", re.I)
+# Match path words, not substrings: `tokens.go` and `author.py` are not auth files.
+RE_SEC_PATH = re.compile(
+    r"(?:^|[/_.-])(?:auth(?:entication|orization|n|z)?|login|signin|sessions?|token|"
+    r"pass(?:word|wd)s?|permissions?|acl|rbac|oauth2?|jwt|crypto(?:graphy)?|secrets?|csrf|cors)"
+    r"(?=[/_.-]|$)",
+    re.I,
+)
 RE_PAYLOAD_PATH = re.compile(r"serializ|(^|/)dto|schemas?/|payload|response|events?/|messages?/|exports?/", re.I)
 RE_CROSS_PKG = re.compile(r"^(packages|apps)/[^/]+/", re.I)
 RE_WORKFLOW = re.compile(r"^\.github/workflows/.*\.ya?ml$", re.I)
@@ -146,9 +154,10 @@ P = {
     "swallow": re.compile(r"except\s*:|except\s+Exception\b|catch\s*(\(\s*\w*\s*\))?\s*\{\s*\}|rescue\s*=>\s*\w*\s*$|_\s*=\s*err\b"),
     "unbounded": re.compile(r"\.all\(\)|findAll\(|readFile\(|\.read\(\)|SELECT\s+\*", I),
     "concur": re.compile(
-        r"\b(async|await|asyncio|Promise\.all|goroutine|threading|Thread|ThreadPool|concurrent|Lock|Mutex|synchronized|Atomic)\b|"
-        r"go\s+func|sync\.|self\._?lock\b",
+        r"\b(goroutine|threading|Thread|ThreadPool|concurrent|Lock|Mutex|synchronized|Atomic)\b|"
+        r"go\s+func|\bsync\.|Promise\.all|self\._?lock\b",
     ),
+    "async": re.compile(r"\b(async|await|asyncio)\b"),
     "events": re.compile(r"idempot|webhook|consumer|on_message|subscribe|handle_event", I),
     "effects": re.compile(r"\b(charge|refund|payment|transfer|send_?mail|send_email|notify|publish)", I),
     "cache": re.compile(r"\b(cache|memoize|lru_cache|redis)\b", I),
@@ -167,7 +176,7 @@ P = {
 # Patterns checked on comment-stripped lines to avoid prose false positives.
 COMMENT_SENSITIVE_KEYS = {
     "route", "auth_guard", "rate_limit", "ttl", "ddl", "orm", "txn", "env", "flag",
-    "http", "queue", "retry", "cron", "swallow", "unbounded", "concur", "events",
+    "http", "queue", "retry", "cron", "swallow", "unbounded", "concur", "async", "events",
     "effects", "cache", "check_exists", "create_call", "assert", "skip", "defn",
 }
 
@@ -729,7 +738,7 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
 
     # concurrency
     for key, why, w, incl_rm in [
-        ("concur", "async, threading or locking changed", 2, True),
+        ("concur", "threading, locking or concurrent work changed", 2, True),
         ("events", "idempotency, webhooks or event handlers changed", 2, True),
         ("effects", "irreversible side effect (payment, email, publish)", 2, False),
         ("cache", "cache involved", 1, False),
@@ -737,6 +746,9 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
         h = find_hits(changes, key, "concurrency", risk_map, seen, only_code=True, include_removed=incl_rm)
         if h:
             s.add("concurrency", why + " (" + ", ".join(h) + ")", w)
+    h = find_hits(changes, "async", None, risk_map, seen, only_code=True, include_removed=True)
+    if h:
+        s.add("concurrency", "async or await syntax changed, check shared-state ordering (" + ", ".join(h) + ")", 1)
     for c in code:
         race_dl = _detect_check_then_create(c)
         if race_dl is not None:
@@ -832,7 +844,7 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
         "reason": "code or config changed",
         "stats": stats,
         "lenses": [
-            {"name": l, "file": "lenses/%s.md" % l, "score": s.score(l), "why": s.why(l)} for l in selected
+            {"name": l, "file": LENS_FILES[l], "score": s.score(l), "why": s.why(l)} for l in selected
         ],
         "review_budget": _review_budget(changes, selected_risk, score_by_lens, risk_map, total),
         "not_selected": {l: s.score(l) for l in LENS_ORDER if l not in selected and s.score(l) > 0},

@@ -25,7 +25,9 @@ REQUIRED_FILES = (
     "adapters/opencode/whiplash-reviewer.md",
     "adapters/opencode/commands/whiplash.md",
 )
-RUNTIME_SCRIPTS = ("triage.py", "repo_profile.py", "check_report.py", "slop_scan.py", "mine_invariants.py")
+RUNTIME_SCRIPTS = (
+    "skill_defs.py", "triage.py", "repo_profile.py", "check_report.py", "slop_scan.py", "mine_invariants.py",
+)
 LENS_HEADINGS = (
     "## Perspective", "## Core question", "## Look for", "## Evidence to gather",
     "## Do not report", "## Severity calibration",
@@ -183,6 +185,12 @@ def check(root):
                 importlib.import_module(name[:-3])
             except Exception as exc:
                 err("cannot import %s: %s" % (rel, exc))
+        try:
+            defs = importlib.import_module("skill_defs")
+            defs.load_lenses(skill)
+            defs.load_stacks(skill)
+        except Exception as exc:
+            err("invalid lens or stack definitions: %s" % exc)
 
     return errors, len(lenses), len(stacks), len(adapters)
 

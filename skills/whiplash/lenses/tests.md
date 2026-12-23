@@ -1,3 +1,8 @@
+---
+name: tests
+order: 7
+---
+
 # Tests
 
 ## Perspective

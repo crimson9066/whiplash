@@ -1,3 +1,8 @@
+---
+name: data
+order: 2
+---
+
 # Data
 
 ## Perspective

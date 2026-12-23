@@ -225,7 +225,7 @@ adapters/                        all branches: generated portable adapters
   opencode/                      read-only single-lens subagent and slash commands
   AGENTS.snippet.md              drop-in standing rule for AGENTS.md and similar files
   inline/whiplash-inline.md      single-file Tier 0 bundle
-evals/                           dev and staging: 27 cases with base repos, diffs, runner, grader, and mock agent
+evals/                           dev and staging: 28 cases with base repos, diffs, runner, grader, calibration metrics, and mock agent
 tests/                           dev and staging: unit tests for triage, repo profile, eval harness, invariant miner, report checker, slop scanner, security scanner, and validator
 scripts/validate.py              dev and staging: structure, safety-rule, anti-slop, adapter-drift, stack-pack, and eval-case checks
 scripts/generate_adapters.py     dev and staging: generates adapters/ from skills/whiplash/
@@ -241,13 +241,13 @@ CONTRIBUTING.md                  dev and staging: contributor, CI, and release n
 
 Run these checks from the full tree on `dev` or `staging`:
 
-- `python scripts/validate.py` checks frontmatter, naming, size limits, safety, anti-slop, repo-memory, lens and stack-pack consistency, adapter drift, and all 27 eval cases.
+- `python scripts/validate.py` checks frontmatter, naming, size limits, safety, anti-slop, repo-memory, lens and stack-pack consistency, adapter drift, and all 28 eval cases.
 - `python scripts/generate_adapters.py --check` fails when generated files under `adapters/` drift from `skills/whiplash/`.
 - `python scripts/security_scan.py` checks shipped runtime scripts for network imports, unreviewed dependencies, dynamic execution, shell calls, and non-`WHIPLASH_*` environment reads.
 - `python -m unittest discover -s tests -v` runs all deterministic unit tests with no network or model calls.
-- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 27 cases.
+- `python evals/run.py selftest` runs synthetic `perfect`, `noisy`, `empty`, and `misbehave` checks across all 28 cases.
 - `python skills/whiplash/scripts/repo_profile.py --repo .` prints read-only JSON with detected stacks, `stack_packs`, candidate test, lint, typecheck, build, migrate, and deploy commands with their sources, plus test, deploy, migration, agent-instruction, and lock files.
-- `python evals/new_case.py --capture <failure-capture.md>` converts a filled `evals/templates/failure-capture.md` (harness, model, diff, expected finding, actual output) into a validated eval case folder under `evals/cases/`.
+- `python evals/new_case.py --capture <failure-capture.md>` converts a filled `evals/templates/failure-capture.md` (harness, model, diff, expected finding, actual output) into a validated eval case folder under `evals/cases/` with `provenance.origin: "feedback"` and a `split` (`calibration` or `heldout`).
 - `python skills/whiplash/scripts/slop_scan.py --diff <diff-file>` prints read-only JSON with `slop_signal` and `authorship_signal` evidence (`file:line`, rule, weight, excerpt). Add repeatable `--text <file>` to scan PR descriptions, commit messages, or tickets. Both are heuristics, never authorship proof.
 - `python skills/whiplash/scripts/check_report.py <report-file>` checks a private report against the output contract. `--root <repo> --diff <diff-file>` verifies every evidenced `file:line` and quote against the working tree or diff and confirms paths in `Fixed in this PR` appear in the diff. `--peer` rejects a non-empty `Fixed in this PR` for read-only peer reviews. `--public <file>` checks public-facing text for banned phrases, security leaks, and review, AI, or slop mentions.
 

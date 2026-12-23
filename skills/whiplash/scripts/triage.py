@@ -22,10 +22,12 @@ import subprocess
 import sys
 from collections import defaultdict
 
-LENS_ORDER = [
-    "security", "data", "release", "reliability", "concurrency",
-    "contracts", "tests", "architecture", "maintainability", "requirements",
-]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import skill_defs  # noqa: E402
+
+LENS_DEFS = skill_defs.load_lenses()
+LENS_ORDER = [lens["name"] for lens in LENS_DEFS]
+LENS_FILES = {lens["name"]: lens["file"] for lens in LENS_DEFS}
 DEFAULT_MAX_LENSES = 6
 MIN_SCORE = 2  # a lens needs this much evidence to be picked on signals alone
 MAX_RISK_MAP = 60
@@ -842,7 +844,7 @@ def analyze(diff_text, max_lenses=DEFAULT_MAX_LENSES, has_ticket=None, name_stat
         "reason": "code or config changed",
         "stats": stats,
         "lenses": [
-            {"name": l, "file": "lenses/%s.md" % l, "score": s.score(l), "why": s.why(l)} for l in selected
+            {"name": l, "file": LENS_FILES[l], "score": s.score(l), "why": s.why(l)} for l in selected
         ],
         "review_budget": _review_budget(changes, selected_risk, score_by_lens, risk_map, total),
         "not_selected": {l: s.score(l) for l in LENS_ORDER if l not in selected and s.score(l) > 0},

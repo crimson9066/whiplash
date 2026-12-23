@@ -17,6 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import skill_defs  # noqa: E402
 import triage  # noqa: E402
 
 COMMAND_KINDS = ("test", "lint", "typecheck", "build", "migrate", "deploy")
@@ -182,17 +183,27 @@ def _has_k8s_manifests(repo, files):
     return False
 
 
+def _has_terraform(repo, files):
+    return True
+
+
+PACK_DETECTORS = {
+    "terraform": _has_terraform,
+    "react": _package_has_react,
+    "django": _uses_django,
+    "kubernetes": _has_k8s_manifests,
+}
+
+
 def detect_stack_packs(repo, files, stacks):
     names = {s["name"] for s in stacks}
     packs = []
-    if "terraform" in names:
-        packs.append("terraform")
-    if "node" in names and _package_has_react(repo, files):
-        packs.append("react")
-    if "python" in names and _uses_django(repo, files):
-        packs.append("django")
-    if _has_k8s_manifests(repo, files):
-        packs.append("kubernetes")
+    for pack in skill_defs.load_stacks():
+        detector = PACK_DETECTORS.get(pack["name"])
+        if detector is None or not set(pack["requires_stacks"]).issubset(names):
+            continue
+        if detector(repo, files):
+            packs.append(pack["name"])
     return sorted(packs)
 
 

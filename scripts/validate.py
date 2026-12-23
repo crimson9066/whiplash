@@ -9,6 +9,11 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILL_SCRIPTS = os.path.join(ROOT, "skills", "whiplash", "scripts")
+if SKILL_SCRIPTS not in sys.path:
+    sys.path.insert(0, SKILL_SCRIPTS)
+import skill_defs  # noqa: E402
+
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LENS_HEADINGS = ["## Perspective", "## Core question", "## Look for", "## Evidence to gather",
                  "## Do not report", "## Severity calibration"]
@@ -137,7 +142,8 @@ def check_skill(skill_dir):
     path = os.path.join(skill_dir, "SKILL.md")
     if not os.path.isfile(path):
         return err("%s: missing SKILL.md" % name)
-    text = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
     fm = frontmatter(text)
     if fm is None:
         return err("%s: SKILL.md has no frontmatter" % name)
@@ -171,33 +177,26 @@ def check_skill(skill_dir):
             if not f.endswith(".md"):
                 continue
             stem = f[:-3]
-            content = open(os.path.join(lens_dir, f), encoding="utf-8").read()
+            with open(os.path.join(lens_dir, f), encoding="utf-8") as lf:
+                content = lf.read()
             for h in LENS_HEADINGS:
                 if h not in content:
                     err("lens %s missing heading %r" % (f, h))
             if stem != "_TEMPLATE" and stem not in listed:
                 err("lens %s is not listed in the SKILL.md table" % f)
-        # cross-file consistency: lenses/ <-> LENS_ORDER <-> triage.py triggers
+        # cross-file consistency: lens definitions <-> triage.py triggers
+        try:
+            lens_defs = skill_defs.load_lenses(skill_dir)
+        except skill_defs.DefinitionError as exc:
+            err("%s: %s" % (name, exc))
+            lens_defs = []
         triage_path = os.path.join(skill_dir, "scripts", "triage.py")
-        if os.path.isfile(triage_path):
+        if lens_defs and os.path.isfile(triage_path):
             with open(triage_path, encoding="utf-8") as tf:
                 triage_text = tf.read()
-            m_order = re.search(r"LENS_ORDER\s*=\s*\[(.*?)\]", triage_text, re.S)
-            if not m_order:
-                err("%s: triage.py missing LENS_ORDER" % name)
-            else:
-                order_lenses = set(re.findall(r'"([a-z0-9-]+)"', m_order.group(1)))
-                file_lenses = {
-                    f[:-3] for f in os.listdir(lens_dir)
-                    if f.endswith(".md") and f[:-3] != "_TEMPLATE"
-                }
-                for lens in sorted(file_lenses - order_lenses):
-                    err("lens %s is missing from LENS_ORDER in triage.py" % lens)
-                for lens in sorted(order_lenses - file_lenses):
-                    err("LENS_ORDER entry %s has no lens file in lenses/" % lens)
-                for lens in sorted(file_lenses):
-                    if not re.search(r's\.add\(\s*"%s"\s*,' % re.escape(lens), triage_text):
-                        err("lens %s has no s.add(...) trigger in triage.py" % lens)
+            for lens in sorted(d["name"] for d in lens_defs):
+                if not re.search(r's\.add\(\s*"%s"\s*,' % re.escape(lens), triage_text):
+                    err("lens %s has no s.add(...) trigger in triage.py" % lens)
     stacks_dir = os.path.join(skill_dir, "stacks")
     if name == "whiplash":
         if not os.path.isdir(stacks_dir):
@@ -208,12 +207,30 @@ def check_skill(skill_dir):
                 if not f.endswith(".md"):
                     continue
                 stem = f[:-3]
-                content = open(os.path.join(stacks_dir, f), encoding="utf-8").read()
+                with open(os.path.join(stacks_dir, f), encoding="utf-8") as sf:
+                    content = sf.read()
                 for h in STACK_HEADINGS:
                     if h not in content:
                         err("stack pack %s missing heading %r" % (f, h))
                 if stem not in listed_packs:
                     err("stack pack %s is not listed in SKILL.md" % f)
+            try:
+                stack_defs = skill_defs.load_stacks(skill_dir)
+            except skill_defs.DefinitionError as exc:
+                err("whiplash: %s" % exc)
+                stack_defs = []
+            scripts_dir = os.path.join(skill_dir, "scripts")
+            if stack_defs and os.path.isfile(os.path.join(scripts_dir, "repo_profile.py")):
+                if scripts_dir not in sys.path:
+                    sys.path.insert(0, scripts_dir)
+                try:
+                    import repo_profile
+                except Exception as exc:
+                    err("whiplash: cannot import repo_profile.py: %s" % exc)
+                else:
+                    for pack in stack_defs:
+                        if pack["name"] not in repo_profile.PACK_DETECTORS:
+                            err("stack pack %s has no detector in repo_profile.py" % pack["name"])
     anti_slop = os.path.join(skill_dir, "references", "anti-slop.md")
     if name == "whiplash" and not os.path.isfile(anti_slop):
         err("whiplash: missing references/anti-slop.md")
@@ -449,7 +466,7 @@ def check_adapters():
         universal_newlines=True,
     )
     if proc.returncode != 0:
-        err("generated adapters are out of date:\n" + proc.stdout.strip())
+        err("generated adapters or docs are out of date:\n" + proc.stdout.strip())
 
 
 def main():

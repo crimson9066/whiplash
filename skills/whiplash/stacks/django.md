@@ -1,3 +1,9 @@
+---
+name: django
+load_when: "`manage.py`, Django in a Python manifest, or a Django import exists"
+requires_stacks: [python]
+---
+
 # Django stack pack
 
 Load only when `repo_profile.py` lists `django` in `stack_packs`.

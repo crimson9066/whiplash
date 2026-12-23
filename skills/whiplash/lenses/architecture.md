@@ -1,3 +1,8 @@
+---
+name: architecture
+order: 8
+---
+
 # Architecture
 
 ## Perspective

@@ -1,3 +1,9 @@
+---
+name: terraform
+load_when: "`.tf` or `.tfvars` files exist"
+requires_stacks: [terraform]
+---
+
 # Terraform stack pack
 
 Load only when `repo_profile.py` lists `terraform` in `stack_packs`.

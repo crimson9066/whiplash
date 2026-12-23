@@ -45,7 +45,7 @@ Whiplash triggers from its description when a PR is created, pushed, or finished
 
 > Review PR 482 with whiplash, tell me only, don't comment on it.
 
-Focused reviews run one lens without lens selection. The OpenCode commands `/whiplash-security`, `/whiplash-reliability`, `/whiplash-concurrency`, `/whiplash-data`, `/whiplash-release`, `/whiplash-contracts`, `/whiplash-tests`, `/whiplash-architecture`, `/whiplash-maintainability`, and `/whiplash-requirements` each load the skill and run `triage.py --lens <lens>`; `/whiplash <lens>` does the same when arguments are forwarded or appended. Harnesses without those slash commands use a normal request such as `Run whiplash focused on security`; the skill runs the same protocol with `--lens <lens>`.
+Focused reviews run one lens without lens selection. The OpenCode commands `/whiplash-security`, `/whiplash-reliability`, `/whiplash-concurrency`, `/whiplash-data`, `/whiplash-release`, `/whiplash-contracts`, `/whiplash-tests`, `/whiplash-architecture`, `/whiplash-maintainability`, and `/whiplash-requirements` each load the skill and run `triage.py --lens <lens>`. `/whiplash <lens>` does the same when arguments are forwarded or appended. In other harnesses, ask for `whiplash focused on security` and the skill runs the same protocol with `--lens <lens>`.
 
 ### Peer PR reviews
 

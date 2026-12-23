@@ -43,6 +43,32 @@ class ValidateTests(unittest.TestCase):
             validate.check_skill(skill_dir)
             self.assertFalse(any("description" in e for e in validate.errors), validate.errors)
 
+    def test_lens_and_stack_definitions_are_validated(self):
+        with tempfile.TemporaryDirectory() as temp:
+            skill_dir = os.path.join(temp, "whiplash")
+            shutil.copytree(os.path.join(ROOT, "skills", "whiplash"), skill_dir)
+            lens_path = os.path.join(skill_dir, "lenses", "security.md")
+            with open(lens_path, encoding="utf-8") as f:
+                original = f.read()
+            with open(lens_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(original.replace("order: 1", "order: 2", 1))
+            validate.errors[:] = []
+            validate.check_skill(skill_dir)
+            self.assertTrue(any("share order" in e for e in validate.errors), validate.errors)
+            with open(lens_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(original)
+
+            stack_path = os.path.join(skill_dir, "stacks", "extra.md")
+            with open(stack_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(
+                    '---\nname: extra\nload_when: "extra files"\nrequires_stacks: []\n---\n\n# Extra\n\n'
+                    "## Look for\nx\n\n## Evidence to gather\nx\n\n## Do not report\nx\n\n## Severity calibration\nx\n"
+                )
+            validate.errors[:] = []
+            validate.check_skill(skill_dir)
+            self.assertTrue(any("no detector" in e for e in validate.errors), validate.errors)
+            validate.errors[:] = []
+
     def test_eval_case_metadata_is_validated(self):
         with tempfile.TemporaryDirectory() as temp:
             copied_root = os.path.join(temp, "repo")

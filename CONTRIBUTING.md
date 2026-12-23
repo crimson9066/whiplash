@@ -5,10 +5,19 @@ Thanks for helping. The bar for this project is signal over volume, so the most 
 ## Add or improve a lens
 
 1) Copy `skills/whiplash/lenses/_TEMPLATE.md` to `lenses/<name>.md` (lowercase, hyphens).
-2) Write patterns as a concrete trigger and outcome ("X leads to Y"), not topics ("consider security").
-3) Fill in the "Do not report" section with the noise a role is tempted to produce, because naming that noise is half the value.
-4) Add a row to the lens table in `skills/whiplash/SKILL.md`, add the name to `LENS_ORDER`, and add at least one `s.add(...)` trigger in `scripts/triage.py` (`scripts/validate.py` enforces all three).
-5) Add or extend an eval case showing the lens finding something real.
+2) Set frontmatter `name` to the filename stem and `order` to a unique positive integer. Triage derives `LENS_ORDER` and the generated tables from these definitions.
+3) Write patterns as a concrete trigger and outcome ("X leads to Y"), not topics ("consider security").
+4) Fill in the "Do not report" section with the noise a role is tempted to produce, because naming that noise is half the value.
+5) Add at least one `s.add(...)` trigger in `skills/whiplash/scripts/triage.py` (`scripts/validate.py` enforces this).
+6) Add or extend an eval case showing the lens finding something real.
+7) Regenerate adapters and docs with `python scripts/generate_adapters.py`.
+
+## Add or improve a stack pack
+
+1) Add `skills/whiplash/stacks/<id>.md` with frontmatter `name`, `load_when`, and `requires_stacks` plus the pack sections.
+2) Add its detector to `PACK_DETECTORS` in `skills/whiplash/scripts/repo_profile.py`.
+3) Add an eval case covering `stack_packs_include`.
+4) Regenerate adapters and docs with `python scripts/generate_adapters.py`.
 
 ## Add an eval case
 
@@ -29,7 +38,7 @@ python -m unittest discover -s tests -v
 python evals/run.py selftest
 ```
 
-If you edit `skills/whiplash/SKILL.md` or anything under `skills/whiplash/references/`, regenerate the portable adapters:
+If you edit `skills/whiplash/SKILL.md`, `skills/whiplash/references/`, lens/stack frontmatter, or the generated README/SKILL tables, regenerate the portable adapters and tables:
 
 ```bash
 python scripts/generate_adapters.py
